@@ -1,0 +1,197 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+\begin{document}
+
+% ==============================================================================
+% 0. TITLE
+% ==============================================================================
+\title{Your Concise, Specific Paper Title Here}
+
+\author{
+  \IEEEauthorblockN{Your Full Name (UNI)}
+  \IEEEauthorblockA{
+    Department of Statistics, Columbia University\\
+    New York, NY, USA\\
+    Email: your\_uni@columbia.edu
+  }
+}
+
+\maketitle
+
+% ==============================================================================
+% 1. ABSTRACT (EXACTLY 7 SENTENCES)
+% ==============================================================================
+\begin{abstract}
+% Sentence 1: Background -> target scenario (why our issue is important).
+[Sentence 1: Background and why the target scenario/issue is important.]
+% Sentence 2: Two or three challenges that make the issue difficult.
+[Sentence 2: Two or three specific challenges that make this issue difficult.]
+% Sentence 3 (FIXED OPENING): "In this paper, we propose a novel scheme that does..."
+In this paper, we propose a novel scheme that [one concise summary of what your scheme does].
+% Sentence 4 (Optional): Basic idea — with new tool / exploiting new property, we achieve this goal.
+[Sentence 4: By leveraging <tool/property>, we are able to achieve this goal.]
+% Sentences 5-7 (FIXED WORDS): "First, ... Secondly, ... Thirdly, ..."
+First, [first core contribution/work].
+Secondly, [second core contribution/work].
+Thirdly, [third core contribution/work and key empirical takeaway].
+\end{abstract}
+
+\begin{IEEEkeywords}
+Quantitative Finance, Modular Portfolio Systems, Point-in-Time Evaluation, AI4Finance
+\end{IEEEkeywords}
+
+% ==============================================================================
+% 2. INTRODUCTION (5 PARAGRAPHS)
+% ==============================================================================
+\section{Introduction}
+
+% P1: Central sentence: Background to target scenario/issue
+%   1) We are targeting an important scenario: show that it is important.
+%   2) The target issue has promising applications (give 2-3 examples).
+%   3) There are 2-3 challenges that make the target issue difficult.
+[P1: Background, importance, 2--3 concrete applications, and 2--3 core challenges.]
+
+% P2: Existing works have limitations or are not satisfactory
+%   1) One approach fails in one way.
+%   2) Another approach fails in another way.
+%   3) Conclusion: why it is important to have a solution with 1-2 advantages for practical applications.
+[P2: Limitations of existing approaches and conclusion on the required practical advantages.]
+
+% P3: Basic IDEA
+%   With a new tool / exploiting a new property, we are able to solve it.
+%   Explain why it is possible and why it is sound.
+[P3: Core insight/basic idea and technical justification of why it is sound.]
+
+% P4: Summary of work
+%   1) FIXED OPENING: "In this paper, we propose a novel ... scheme that ..."
+%   2) One sentence pointing out the advantages of the proposed scheme.
+%   3-5) FIXED WORDS: "First, ... Secondly, ... Thirdly, ..."
+In this paper, we propose a novel [name/type] scheme that [core capability].
+[Sentence 2: Key advantages of the proposed scheme.]
+First, [contribution 1].
+Secondly, [contribution 2].
+Thirdly, [contribution 3].
+
+% P5: Paper organization
+The remainder of this paper is organized as follows.
+Section~\ref{sec:related} reviews related work.
+Section~\ref{sec:model} introduces the system model and problem formulation.
+Section~\ref{sec:solution} details our proposed solution.
+Section~\ref{sec:analysis} presents the performance analysis.
+Section~\ref{sec:eval} reports experimental evaluations, and Section~\ref{sec:conclusion} concludes the paper.
+
+% ==============================================================================
+% 3. RELATED WORKS (May be merged into Introduction for NeurIPS-style venues)
+% ==============================================================================
+\section{Related Works}
+\label{sec:related}
+
+% P1: Existing works can be classified into two or three categories/approaches.
+Existing works on [your topic] can be broadly classified into [two/three] categories: [Category 1] and [Category 2].
+
+% P2: Approach One is not good: summary of basic idea + 2-3 examples + why it is not enough.
+[P2: Summary of Approach One, 2--3 cited examples, and its limitations.]
+
+% P3: Approach Two is not good: summary of basic idea + 2-3 examples + why it is not enough.
+[P3: Summary of Approach Two, 2--3 cited examples, and its limitations.]
+
+% ==============================================================================
+% 4. SYSTEM MODEL AND PROBLEM FORMULATION
+% ==============================================================================
+\section{System Model and Problem Formulation}
+\label{sec:model}
+
+\subsection{Notations}
+% Define vectors, matrices, tensors; system/universe size; norms, probability, transpose, etc.
+[Define all symbols used throughout the paper; consider adding a compact notation table.]
+
+\subsection{System Model}
+% Model 1: Objects, entities, interfaces, mechanisms, policies, protocols (e.g., point-in-time DataView, rebalancing protocol).
+[Formalize entities, interfaces, filtration $\mathcal{F}_t$, and portfolio execution protocol.]
+
+\subsection{Signal and Stochastic Process Model}
+% Model 2: Random processes, structure (low-rank, sparse, factor), training processes, dimension reduction, performance metrics.
+[Formalize the market/signal generation process, structural assumptions, and formal metric definitions.]
+
+\subsection{Problem Statement}
+% Formulate as an optimization / control / estimation / inverse problem: objective function + constraints.
+\begin{equation}
+  \min_{\theta} \; \mathcal{L}(\theta) \quad \text{subject to} \quad g_k(\theta; \mathcal{F}_t) \le 0, \; k = 1, \dots, K.
+\end{equation}
+[Explain the objective function, decision variables, and all point-in-time / portfolio constraints.]
+
+% ==============================================================================
+% 5. SOLUTIONS
+% ==============================================================================
+\section{Proposed Solution}
+\label{sec:solution}
+
+\subsection{Overview}
+% Overall design/framework, justification of soundness, high-level structure of key components/steps.
+[High-level architecture, soundness justification, and component overview; include an architecture figure.]
+
+\subsection{Key Component One}
+% Detailed design, equations, and algorithm for Step/Component 1.
+[Technical details of Component 1.]
+
+\subsection{Key Component Two}
+% Detailed design, equations, and algorithm for Step/Component 2.
+[Technical details of Component 2.]
+
+% ==============================================================================
+% 6. PERFORMANCE ANALYSIS
+% ==============================================================================
+\section{Performance Analysis}
+\label{sec:analysis}
+
+\subsection{Analytical Property One (e.g., Error Bound / Statistical Power / Stability)}
+[Analyze accuracy, error bounds, convergence, or statistical validity.]
+
+\subsection{Analytical Property Two (e.g., Computational / Sample / Storage Complexity)}
+[Analyze time, space, sample, or communication complexity.]
+
+% ==============================================================================
+% 7. PERFORMANCE EVALUATIONS
+% ==============================================================================
+\section{Performance Evaluations}
+\label{sec:eval}
+
+\subsection{Experiment Setup}
+% Platform, datasets, point-in-time protocol, dev/val/test split.
+[Describe hardware/software platform, datasets, and dev/val/test evaluation protocol.]
+
+% P1: Compared Algorithms — general, naive, optimal/ideal, state-of-the-art, and yours.
+\textbf{Compared Algorithms.} We compare our proposed scheme against: (i) a general baseline [\dots], (ii) a naive baseline [\dots], (iii) an ideal/oracle reference [\dots], and (iv) a state-of-the-art baseline [\dots].
+
+% P2: Performance Metrics — utility metrics + cost metrics.
+\textbf{Performance Metrics.} We evaluate two categories of metrics: \emph{utility metrics} (e.g., Sharpe ratio, CAGR, maximum drawdown, Rank IC) and \emph{cost metrics} (e.g., annualized turnover, transaction-cost drag, runtime).
+
+\subsection{Main Empirical Results}
+% Result One: Main comparison against baselines across dev/val/test.
+[Present Table/Figure 1 and quantitative analysis.]
+
+\subsection{Ablation and Robustness Analysis}
+% Result Two: Ablation (A/B/C/D), regime/crisis/year robustness, sensitivity, and failure analysis.
+[Present Table/Figure 2 and quantitative analysis.]
+
+% ==============================================================================
+% 8. CONCLUSIONS
+% ==============================================================================
+\section{Conclusions}
+\label{sec:conclusion}
+
+In this paper, we have [one concise summary sentence of what you accomplished].
+[Summarize key contributions, honest practical judgment, limitations, and future work.]
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
