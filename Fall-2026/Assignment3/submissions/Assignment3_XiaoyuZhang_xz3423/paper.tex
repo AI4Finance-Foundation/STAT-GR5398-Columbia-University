@@ -1,0 +1,794 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{hyperref}\hypersetup{hidelinks}
+\usepackage{tikz}
+\usepackage{xcolor}
+\usepackage{float}
+
+
+\begin{document}
+
+% ==============================================================================
+% 0. TITLE
+% ==============================================================================
+\title{Evaluating a Point-in-Time Valuation Filter for
+Machine-Learning Growth Stock Selection}
+
+\author{
+  \IEEEauthorblockN{Xiaoyu Zhang (xz3423)}
+  \IEEEauthorblockA{
+    Department of Statistics, Columbia University\\
+    New York, NY, USA\\
+    Email: xz3423@columbia.edu
+  }
+}
+
+\maketitle
+
+% ==============================================================================
+% 1. ABSTRACT (EXACTLY 7 SENTENCES)
+% ==============================================================================
+\begin{abstract}
+At a weekly rebalance, excluding a growth stock that would otherwise enter the portfolio gives its place to the next eligible candidate.
+The decision is difficult because financial statements arrive with a lag, valuation methods can disagree, and the outcome depends on how the replacement performs.
+In this paper, we propose a novel scheme that filters machine-ranked growth stocks when multiple fundamental estimates agree that the market price is high.
+The filter removes a candidate only when at least two estimates fall below 70\% of its market price and the highest valid estimate is at most twice the lowest.
+First, we construct point-in-time estimates from sector trailing P/E, firm-specific historical EV/EBITDA, and discounted cash flow, using their median for reporting and their individual signals for the removal decision.
+Secondly, paired backtests show that the frozen filter improved cumulative return only in validation under full exposure; on the held-out test, it reduced cumulative return by 2.14 percentage points, raised the Sharpe ratio from 1.301 to 1.315, and increased annualized turnover from 12.88 to 14.71.
+Thirdly, matching the number of stocks removed each week reduced
+the multi-method filter's development-period return advantage
+over the peer benchmark from 117.93 to 9.15 percentage points,
+while selection alone achieved the highest cumulative return.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Fundamental valuation, machine learning, growth stock selection,
+point-in-time evaluation, portfolio backtesting
+\end{IEEEkeywords}
+
+% ==============================================================================
+% 2. INTRODUCTION (5 PARAGRAPHS)
+% ==============================================================================
+\section{Introduction}
+
+At a weekly rebalance, a machine-learning model may rank a growth stock among its strongest candidates even when its market price appears high relative to earnings or projected cash flows. A fundamental valuation can help an analyst explain the assumptions behind that price, flag a candidate for review, or decide whether to give its portfolio weight to the next eligible stock. The last decision is particularly consequential because the investor gives up the future return of one stock in exchange for that of another. Three features complicate the choice: financial statements become available with a lag, valuation methods can disagree even when they use the same filings, and the investment outcome depends on which stock takes the vacated position.
+
+Prior work on valuation examines how closely estimates based on accounting multiples or discounted cash flows match observed stock prices or transaction values~\cite{liu2002multiples,kaplan1995cashflows}. A small pricing error at the valuation date, however, leaves open whether excluding an apparently expensive stock improves subsequent returns. Research on machine-learning asset pricing evaluates the predictive information in stock characteristics~\cite{gu2020assetpricing}, while modular trading systems provide a way to connect selection, allocation, and risk controls~\cite{yang2026finrlx}. The performance of a complete strategy leaves the contribution of an added valuation rule unresolved when several components change together. A portfolio manager therefore needs a comparison that holds the stock ranking and execution policy fixed and measures what changes when the valuation rule removes a candidate.
+
+Our earlier FinRobot audit illustrates why agreement across valuations deserves attention. In an NVIDIA case study, we independently reproduced the FinRobot engine's EV/EBITDA estimate of \$80.9846 per share under its stated
+assumptions. Across 25 revenue and margin scenarios, the implied
+value ranged from \$74.84 to \$87.35 per share~\cite{zhang2026finrobotreliability}. The calculation was reproducible, yet the same company supported a range of estimates. For the historical portfolio experiment, we compute three estimates using the information available at each decision date: same-sector trailing P/E, the firm's own historical EV/EBITDA, and discounted cash flow. The filter removes a candidate only when at least two estimates fall below 70\% of its observed price and the highest valid estimate is at most twice the lowest. Candidates with insufficient evidence retain their place in the ranking.
+
+In this paper, we propose a novel valuation-filtering scheme that uses agreement across fundamental estimates to decide when to remove a machine-ranked growth stock. Preserving the order of the remaining candidates makes it possible to identify both the stock excluded by the rule and the stock admitted in its place. First, we implement three point-in-time estimators and distinguish the median fair value reported to the analyst from the individual votes and spread used in the portfolio decision. Secondly, we evaluate the frozen rule against selection alone across development, validation, and test periods and find that, on the held-out test, filtering lowered cumulative return by 2.14 percentage points while raising the Sharpe ratio from 1.301 to 1.315 and annualized turnover from 12.88 to 14.71. Thirdly, we compare the filter with a peer-P/E-only rule on development data and trace its replacement decisions, finding that the incoming stocks outperformed the removed stocks in 54.6\% of comparable development weeks and 44.0\% of comparable validation weeks.
+
+Section~\ref{sec:related} reviews fundamental valuation and data-driven portfolio research. Section~\ref{sec:model} defines the information available at each rebalance and the paired comparisons used to measure the filter's contribution. Section~\ref{sec:solution} describes the estimators and the removal rule. Section~\ref{sec:analysis} derives how the disagreement threshold changes the set of removals and how replacement errors contribute to the hindsight gap. Section~\ref{sec:eval} reports the backtests and robustness analyses, and Section~\ref{sec:conclusion} concludes.
+
+% ==============================================================================
+% 3. RELATED WORKS (May be merged into Introduction for NeurIPS-style venues)
+% ==============================================================================
+\section{Related Works}
+\label{sec:related}
+
+Two strands of research motivate this study. The first evaluates how
+closely estimates based on financial fundamentals track observed equity
+prices or transaction values. The second studies how stock-return
+predictions enter portfolio decisions. Our setting connects these
+questions at the weekly rebalance: a valuation estimate can affect the
+portfolio only if applying the filter changes which stocks are held.
+
+Fundamental valuation studies assess the choice of both valuation
+method and financial inputs. Liu, Nissim, and Thomas~\cite{liu2002multiples}
+compare price multiples based on several accounting measures and find
+that forward earnings explain observed stock prices more closely than
+historical earnings in their sample. Our peer baseline uses trailing
+earnings from filings available at the decision date. Kaplan and
+Ruback~\cite{kaplan1995cashflows} compare discounted management cash-flow
+forecasts with the prices paid in highly leveraged transactions. Both
+studies evaluate estimates against observed values. Using such an
+estimate as a trading rule raises a further question: when a stock
+appears expensive, how does its subsequent return compare with that of
+the stock that would replace it?
+
+Research on data-driven portfolios addresses both prediction and
+implementation. Gu, Kelly, and Xiu~\cite{gu2020assetpricing} compare
+machine-learning methods for estimating stock risk premiums.
+Yang et al.~\cite{yang2026finrlx} describe a modular trading system in
+which stock selection, allocation, timing, and risk controls share a
+portfolio-weight interface. This modular perspective motivates our
+paired comparisons. We hold the selection scores and execution rules
+fixed, add the valuation filter, and measure the change in return,
+drawdown, and turnover. Comparing the stocks removed with their actual
+replacements then links those portfolio results to individual
+rebalancing decisions.
+
+% ==============================================================================
+% 4. SYSTEM MODEL AND PROBLEM FORMULATION
+% ==============================================================================
+\section{System Model and Problem Formulation}
+\label{sec:model}
+
+\subsection{Notations}
+
+Let $t$ denote the last trading session before a weekly rebalance.
+Let $\mathcal{F}_t$ denote the information available to the valuation
+module by that session, and let $P_{i,t}$ be the latest available closing
+price of stock $i$. The selection model provides a ranked list of
+growth-stock candidates. We denote the first 30 names on this list by
+$\mathcal{C}_t$, or the entire list when fewer than 30 are available.
+
+For stock $i$, let $V_{i,t}^{(m)}$ denote the per-share fair value
+estimated by method $m$. The three methods are same-sector trailing P/E,
+company-specific historical EV/EBITDA, and discounted cash flow (DCF).
+Because a method can lack the inputs needed to value a stock, the set
+of valid methods, $\mathcal{M}_{i,t}$, can vary across stocks and dates.
+
+\subsection{System Model}
+
+Each week, the portfolio engine takes the current selection ranking and
+applies the valuation filter before constructing target holdings. The
+filter evaluates the stocks in $\mathcal{C}_t$ using a date-limited data
+view. Prices and macroeconomic series are restricted to observations
+available by $t$. For financial statements, the data layer uses the
+acceptance date when available, then the filing date, and finally a
+rule-based availability date when both fields are missing.
+
+The filter returns the original candidate list with any flagged names
+removed. The remaining candidates retain their selection scores and
+relative ordering, so the next eligible stock can enter the target
+portfolio when a higher-ranked stock is removed. The engine rebalances
+at the open of the first trading session of the week.
+
+\subsection{Valuation Signal Model}
+
+For a positive observed price and a valid method estimate, define the
+valuation signal as
+\begin{equation}
+    s_{i,t}^{(m)} = \frac{V_{i,t}^{(m)}}{P_{i,t}} - 1.
+    \label{eq:method-mispricing}
+\end{equation}
+For example, $s_{i,t}^{(m)}=-0.35$ means that the method values the
+stock at 65\% of its observed price. When at least two methods are
+valid, the module reports their median fair value,
+\begin{equation}
+    \widehat{V}_{i,t}
+    = \operatorname{median}_{m\in\mathcal{M}_{i,t}} V_{i,t}^{(m)}.
+    \label{eq:reported-fair-value}
+\end{equation}
+
+For the portfolio decision, the module counts the estimates that fall
+more than 30\% below the observed price. It also measures disagreement
+across all valid estimates. Define the vote count $b_{i,t}$ and the
+spread $q_{i,t}$ by
+\begin{align}
+    b_{i,t}
+    &= \sum_{m\in\mathcal{M}_{i,t}}
+       \mathbf{1}\!\left\{s_{i,t}^{(m)} < -0.30\right\},
+       \label{eq:bearish-votes}\\
+    q_{i,t}
+    &= \frac{\max_{m\in\mathcal{M}_{i,t}} V_{i,t}^{(m)}}
+            {\min_{m\in\mathcal{M}_{i,t}} V_{i,t}^{(m)}}.
+       \label{eq:valuation-spread}
+\end{align}
+The filter evaluates the spread only when at least two valid positive
+estimates are available. It removes a candidate when $b_{i,t}\geq 2$
+and $q_{i,t}\leq 2$. In all other cases, it retains the candidate.
+Thus a third estimate can prevent removal if it puts the spread above
+two, even when the other two methods both cast bearish votes.
+
+\subsection{Problem Formulation}
+
+The empirical objective is to estimate the marginal effect of this
+fixed removal rule on portfolio performance. Let $\mathcal{P}_0$ and
+$\mathcal{P}_1$ denote paired portfolios constructed without and with
+the valuation filter, respectively. For an evaluation period $I$ and
+a performance metric $g$, define
+\begin{equation}
+    \Delta_g(I)
+    = g(\mathcal{P}_1; I) - g(\mathcal{P}_0; I).
+    \label{eq:valuation-marginal-effect}
+\end{equation}
+Under full exposure, this difference compares B with A. Under the
+course risk engine, it compares D with C. Within each pair, the
+selection scores, exposure policy, rebalance dates, and execution
+rules are held fixed. We evaluate $\Delta_g(I)$ for cumulative return,
+Sharpe ratio, maximum drawdown, and annualized turnover. The valuation
+decision must use only $\mathcal{F}_t$, and the filter thresholds were
+fixed before the held-out test.
+
+% ==============================================================================
+% 5. SOLUTIONS
+% ==============================================================================
+\section{Proposed Solution}
+\label{sec:solution}
+
+\subsection{Overview}
+
+The valuation module takes two inputs at each weekly rebalance:
+the ranked growth-stock candidates and the financial data available
+by the preceding close. It produces two outputs from the same
+method-level estimates. The reporting function summarizes the level
+and range of fair value. The portfolio filter uses the individual
+estimates to decide which candidates to remove.
+Figure~\ref{fig:valuation-architecture} shows where these two
+calculations enter the workflow.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        box/.style={
+            draw, rounded corners=2pt, align=center,
+            text width=2.95cm, inner sep=3pt, font=\footnotesize
+        },
+        wide/.style={box, text width=4.2cm},
+        flow/.style={->, thick}
+    ]
+        \node[box]  (rank) at (-1.8, 0)
+            {Monthly selection scores\\Top 30 growth candidates};
+        \node[box]  (data) at (1.8, 0)
+            {Point-in-time inputs\\Prices, filings, yields};
+        \node[wide] (methods) at (0, -1.25)
+            {Per-share value estimates\\Peer P/E, historical EV/EBITDA, DCF};
+        \node[box]  (report) at (-1.8, -2.65)
+            {Valuation report\\Median and range};
+        \node[box]  (filter) at (1.8, -2.65)
+            {Candidate filter\\Votes and spread};
+        \node[box]  (portfolio) at (1.8, -3.85)
+            {Retained ranking\\Weekly target holdings};
+
+        \draw[flow] (rank) -- (methods);
+        \draw[flow] (data) -- (methods);
+        \draw[flow] (methods) -- (report);
+        \draw[flow] (methods) -- (filter);
+        \draw[flow] (filter) -- (portfolio);
+    \end{tikzpicture}
+    \caption{Weekly valuation workflow. The reporting and filtering
+    branches share the same estimators. The filter acts on individual
+    method votes and their spread.}
+    \label{fig:valuation-architecture}
+\end{figure}
+
+\subsection{Constructing Per-Share Value Estimates}
+
+\noindent\textit{Sector peer P/E.}
+We sum earnings per share (EPS) over four consecutive reported
+quarters. For each sector, the reference group consists of eligible
+index constituents with positive trailing earnings and a trailing P/E
+strictly between 0 and 200. The estimate for stock $i$ is
+\begin{equation}
+    V_{i,t}^{(\mathrm{peer})}
+    = \mathrm{EPS}_{i,t}^{\mathrm{TTM}}
+      \times Q_{0.50}\!\left(\mathrm{PE}_{g(i),t}\right),
+\end{equation}
+where $g(i)$ is the stock's sector, $Q_p$ denotes the empirical
+$p$-quantile, and TTM denotes the trailing twelve months. Using the
+sector's 25th and 75th percentiles gives the lower and upper estimates.
+A candidate with nonpositive trailing earnings receives no peer estimate.
+
+\noindent\textit{Historical EV/EBITDA.}
+This method uses the firm's own history as the reference. For each
+eligible four-quarter window, we estimate trailing EBITDA per share
+by summing quarterly revenue per share times the corresponding EBITDA
+margin. We add net debt per share to the closing price available at the
+window's observation date and divide by trailing EBITDA per share.
+We retain multiples between 1 and 150, inclusive, and require at least
+four valid observations dated strictly before the current financial
+snapshot. Let $\widetilde{M}_{i,t}$ be their median, $E_{i,t}$ current
+trailing EBITDA per share, and $D_{i,t}$ current net debt per share.
+The implied equity value per share is
+\begin{equation}
+    V_{i,t}^{(\mathrm{hist})}
+    = \widetilde{M}_{i,t} E_{i,t} - D_{i,t}.
+\end{equation}
+The interquartile range of historical multiples provides the two
+corresponding valuation endpoints.
+
+\noindent\textit{Discounted cash flow.}
+We use eight consecutive quarters to calculate year-over-year growth
+in trailing revenue per share. Initial forecast growth is clipped to
+$[-10\%,30\%]$ and then moves linearly to 2.5\% over a ten-year
+projection. The discount rate uses the available ten-year Treasury
+yield, a beta estimated from weekly returns and adjusted toward one,
+a 5\% equity risk premium, and a 2-percentage-point debt spread.
+The projected change in net working capital is set to zero.
+FinRobot's DCF engine discounts the projected cash flows and terminal
+value and subtracts net debt to obtain the per-share estimate.
+For sensitivity analysis, we vary the weighted average cost of capital
+by $\pm 1$ percentage point and terminal growth by $\pm 0.5$ percentage
+points around their base values.
+
+\subsection{Combining Estimates and Filtering Candidates}
+
+For reporting, at least two methods must supply valid estimates. The
+reported fair value is their median. The reported range extends from
+the smallest method-specific lower endpoint to the largest upper
+endpoint. This range describes variation across valuation inputs and
+assumptions. The spread used for voting is computed separately from
+the method-level point estimates, as defined in
+Eq.~\eqref{eq:valuation-spread}.
+
+At each rebalance, the portfolio filter applies the following procedure:
+\begin{enumerate}
+    \item Rank the growth candidates by their original selection scores
+    and evaluate the first 30, or all growth candidates if fewer are
+    available.
+    \item For each evaluated stock, collect the valid method estimates.
+    Retain the stock if fewer than two estimates are available.
+    \item Count the estimates strictly below 70\% of the observed
+    price. Remove the stock only if at least two estimates meet this
+    condition and the largest valid estimate is at most twice the
+    smallest valid estimate.
+    \item Return the original candidate list with the flagged stocks
+    removed. The portfolio engine constructs its target holdings from
+    the surviving ranking.
+\end{enumerate}
+
+For example, consider a stock priced at \$100 with valid estimates of
+\$60, \$65, and \$150. Its reported median is \$65, and two methods
+cast bearish votes. The stock is retained because the spread is
+$150/60=2.5$, above the limit of two. This example illustrates why
+the reported median alone cannot reproduce the portfolio decisions.
+
+% ==============================================================================
+% 6. PERFORMANCE ANALYSIS
+% ==============================================================================
+\section{Performance Analysis}
+\label{sec:analysis}
+
+\subsection{Sensitivity of the Removal Set to Valuation Disagreement}
+
+At a fixed rebalance date $t$, hold the candidate ranking, prices, and
+method estimates fixed. Let $\rho \geq 1$ denote the maximum permitted
+ratio between the highest and lowest valid estimates. Define
+$\mathcal{E}_t$ as the candidates in $\mathcal{C}_t$ with at least two
+valid estimates and at least two bearish votes under the frozen
+$-30\%$ cutoff. Using the spread $q_{i,t}$ from
+Eq.~\eqref{eq:valuation-spread}, the removal set is
+\begin{equation}
+    \mathcal{R}_t(\rho)
+    = \{i \in \mathcal{E}_t : q_{i,t} \leq \rho\}.
+    \label{eq:removal-set}
+\end{equation}
+For any two limits $\rho_1 \leq \rho_2$, every stock removed at
+$\rho_1$ also satisfies the limit at $\rho_2$. The additional
+removals are therefore exactly
+\begin{equation}
+    \mathcal{R}_t(\rho_2) \setminus \mathcal{R}_t(\rho_1)
+    = \{i \in \mathcal{E}_t : \rho_1 < q_{i,t} \leq \rho_2\}.
+    \label{eq:additional-removals}
+\end{equation}
+
+This gives a direct interpretation of the sensitivity experiment.
+For example, raising the limit from 2.0 to 3.0 changes the decision
+only for candidates that already have two bearish votes and whose
+spread falls in $(2,3]$. The removal count can only increase or stay
+constant. The effect on portfolio return depends on whether an
+additional removal changes a target holding and, if so, how the
+replacement performs. Removing a candidate below the portfolio's
+holding cutoff can leave the target portfolio unchanged.
+
+\subsection{Decomposing the Hindsight Replacement Gap}
+
+Consider the $W$ comparable rebalance weeks in which the original
+and replacement groups have equal size and valid opening prices at
+both endpoints. In week $w$, let $k_w$ be the equal-weighted return
+of the removed stocks and $a_w$ that of the stocks added in their
+place. Define the replacement advantage as $d_w=a_w-k_w$. A
+hindsight choice between the two groups earns $o_w=\max(k_w,a_w)$,
+so its advantage over the actual replacement is
+\begin{equation}
+    o_w-a_w = \max(k_w-a_w,0) = \max(-d_w,0).
+    \label{eq:weekly-oracle-gap}
+\end{equation}
+A winning replacement or a tie contributes zero to this gap. A losing
+replacement contributes the amount by which the removed group
+outperformed the added group.
+
+Let $\mathcal{L}=\{w:d_w<0\}$ be the set of losing replacement weeks
+and let $L=|\mathcal{L}|$. When $L>0$, the mean gap decomposes as
+\begin{equation}
+    \frac{1}{W}\sum_{w=1}^{W}(o_w-a_w)
+    =
+    \frac{L}{W}
+    \left(\frac{1}{L}\sum_{w\in\mathcal{L}}(k_w-a_w)\right).
+    \label{eq:oracle-gap-decomposition}
+\end{equation}
+When $L=0$, the mean gap is zero. The two factors in
+Eq.~\eqref{eq:oracle-gap-decomposition} measure how often a
+replacement underperforms and how much it loses on those occasions.
+Two filters can have the same win rate yet have different mean gaps
+if one makes more costly replacement errors. We therefore report
+both measures. Each observation receives equal weight, and the
+comparison applies only to the affected stock groups over the
+open-to-open holding window.
+% ==============================================================================
+% 7. PERFORMANCE EVALUATIONS
+% ==============================================================================
+\section{Performance Evaluations}
+\label{sec:eval}
+
+\subsection{Experiment Setup}
+% Platform, datasets, point-in-time protocol, dev/val/test split.
+We ran the backtests on macOS 15.7.4 using Python 3.13.5 in a virtual
+environment. The course data bundle supplied historical stock prices,
+quarterly financial statements, index membership, Treasury yields, and
+precomputed monthly stock-selection scores. The test-run log records
+Git commit \texttt{f88ada70} for both the portfolio backtest and the
+valuation evaluation.
+
+At each weekly rebalance, the valuation module screened up to 30
+of the highest-ranked growth-stock candidates using information
+available by the preceding trading session. From the surviving
+ranking, the portfolio engine targeted 10 growth-tech holdings.
+The course configuration assigned portfolio weights by score,
+with a minimum target weight of 5\% and a maximum of 15\%
+per selected stock. The engine simulated trades at the open of
+the first trading session of the week. On both purchases and sales,
+it deducted a commission of one basis point and slippage of five
+basis points from portfolio cash for each dollar of traded
+notional. The reported portfolio returns include both costs. For financial statements,
+the data layer used the acceptance date when available, the filing date
+as a fallback, and a rule-based availability date when both fields were
+missing.
+
+The development period ran from January 3, 2017, through December 31,
+2021. Validation covered January 3, 2022, through December 29, 2023,
+and the held-out test covered January 2, 2024, through October 9, 2026.
+The valuation module was frozen before the test runs. The supplementary
+peer-only backtest and threshold sensitivity analysis used development
+data only. The replacement analysis used saved weekly records from
+development and validation.
+
+% P1: Compared Algorithms — general, naive, optimal/ideal, state-of-the-art, and yours.
+\noindent\textbf{Compared Algorithms.}
+The general baseline is the course stock-selection portfolio at full exposure
+without a valuation filter (A).
+Our proposed strategy (B) adds a multi-method valuation filter to A while
+preserving the original stock ranking and weekly rebalancing schedule.
+Both portfolios are evaluated over the development, validation, and test periods.
+As a naive baseline on the development period, we apply a peer P/E filter to
+the same 30 highest-ranked growth-tech candidates each week and remove a stock
+when its peer-implied value is more than 30\% below its market price.
+We also constructed a development-only peer benchmark that matched
+the number of removals at each rebalance. If the frozen multi-method
+filter removed $k_t$ candidates, the matched benchmark removed the
+$k_t$ candidates with the lowest valid peer-implied fair-value-to-price
+ratios from the same screened list. This rule used the weekly count
+from the frozen filter and the peer estimates to determine which
+stocks to remove.
+The course risk engine provides an additional portfolio benchmark across all
+three periods: C combines selection with the risk engine, and D adds the
+proposed valuation filter to C. Comparing B with A and D with C measures the
+effect of valuation under each exposure policy.
+Finally, a hindsight oracle provides an ideal reference for the replacement
+decision. In each of 119 comparable development weeks and 50 comparable
+validation weeks, it takes the higher of two equal-weighted returns: that of
+the stocks removed by the filter and that of their replacements, measured
+from one rebalance open to the next.
+
+
+% P2: Performance Metrics — utility metrics + cost metrics.
+\noindent\textbf{Performance Metrics.}
+We evaluate portfolio performance using cumulative return, the annualized
+Sharpe ratio, and maximum drawdown. Let $V_t$ denote portfolio value at
+the close of trading day $t$, and let $r_t=V_t/V_{t-1}-1$. Cumulative
+return is $V_T/V_0-1$. We report the valuation filter's effect as the
+percentage-point difference in cumulative return between paired strategies
+(B minus A, or D minus C). The Sharpe ratio is $\sqrt{252}\,\bar{r}/s_r$,
+where $\bar{r}$ and $s_r$ are the sample mean and standard deviation of
+daily returns, with a zero risk-free rate. We report maximum drawdown as
+the most negative decline from a prior peak,
+$\min_t\bigl(V_t/\max_{u\leq t}V_u-1\bigr)$.
+
+To measure trading activity, we report trade count and annualized turnover.
+Turnover equals total absolute traded value, including both purchases and
+sales, divided by mean portfolio value and the length of the backtest in
+trading years (252 sessions per year). Annualized turnover measures trading intensity and indicates how
+sensitive each portfolio would be to a higher cost per dollar
+traded. A turnover of 1.0 corresponds to annual purchases and
+sales whose combined value equals the mean portfolio value. We also report the mean number of candidates removed per weekly
+rebalance to show how often each filter changes the eligible stock list.
+
+For the replacement analysis, let $k_w$ and $a_w$ denote the equal-weighted
+open-to-open returns of the removed stocks and their replacements in
+comparable week $w$. We report the mean return of each group and the
+replacement win rate, defined as the fraction of comparable weeks with
+$a_w>k_w$. The hindsight oracle earns $o_w=\max(k_w,a_w)$ on those stocks.
+We report its mean weekly return and its mean advantage over replacement,
+$100\,\mathrm{mean}_w(o_w-a_w)$ percentage points, giving each comparable
+week equal weight.
+
+For the full-exposure test comparison, we estimated uncertainty
+in the B-minus-A differences in mean daily return and annualized
+Sharpe ratio using a paired circular block bootstrap. Each of
+5,000 replications sampled the same blocks of trading days for
+both portfolios and recomputed both differences. We report
+95\% percentile intervals using a primary block length of 10
+trading days and check sensitivity using 5- and 20-day blocks.
+
+\subsection{Main Empirical Results}
+% Result One: Main comparison against baselines across dev/val/test.
+Table~\ref{tab:valuation-main} compares the selection-only portfolio (A)
+with the same portfolio after applying the valuation filter (B), both at
+full exposure. The filter improved cumulative return only in the validation
+period, where it narrowed the loss from $-6.24\%$ to $-4.73\%$, a gain of
+1.51 percentage points relative to A. It reduced cumulative return by
+4.43 percentage points in development and by 2.14 percentage points in
+the held-out test period. On test, A returned 167.33\% and B returned
+165.19\%.
+
+\begin{table}[H]
+\centering
+\caption{Marginal effect of the valuation filter under full exposure.
+A denotes selection only; B adds the frozen valuation filter.
+Returns are cumulative, and $\Delta$ is B minus A in percentage points.}
+\label{tab:valuation-main}
+\small
+\begin{tabular}{lrrr}
+\hline
+Period & A return (\%) & B return (\%) & $\Delta$ (pp) \\
+\hline
+Dev  & 226.02 & 221.59 & $-4.43$ \\
+Val  &  $-6.24$ & $-4.73$ & $+1.51$ \\
+Test & 167.33 & 165.19 & $-2.14$ \\
+\hline
+\end{tabular}
+\end{table}
+
+
+Table~\ref{tab:risk-turnover} shows that the filter's effect on risk also
+varied across periods. In development, the Sharpe ratio fell from 0.980
+to 0.971 and maximum drawdown deepened from $-32.99\%$ to $-33.96\%$.
+Both measures improved in validation and on test. On test, annualized volatility fell from 31.14\% for A to 30.42\%
+for B, while the compound annual growth rate fell from 42.84\%
+to 42.42\%. Thus, the filtered portfolio compounded more slowly
+and exhibited slightly less day-to-day variability. Its realized
+Sharpe ratio rose from 1.301 to 1.315, and its maximum drawdown
+narrowed from $-30.53\%$ to $-30.19\%$. Annualized turnover
+increased in all three periods, with the largest increase on test,
+from 12.88 to 14.71. Across 695 paired daily returns, B earned an average of 0.204
+basis points less per day than A. The 95\% bootstrap interval
+for this difference ranged from $-3.481$ to $+3.110$ basis
+points per day. The annualized Sharpe difference was $+0.0139$,
+with a 95\% interval of $[-0.2522,\,+0.2933]$. Both intervals
+also included zero with 5- and 20-day blocks. The test data
+are therefore consistent with either a gain or a loss in
+risk-adjusted performance from adding the filter.
+
+\begin{table}[H]
+    \centering
+    \caption{Risk and trading activity under full exposure.
+    A denotes selection only, and B adds the frozen valuation filter.
+    MDD denotes maximum drawdown.}
+    \label{tab:risk-turnover}
+    \small
+    \setlength{\tabcolsep}{3.5pt}
+    \begin{tabular}{llrrrr}
+        \hline
+        Period & Run & Sharpe & MDD (\%) & Turnover/yr & Trades \\
+        \hline
+        Dev  & A & 0.980 & $-32.99$ & 10.48 & 1,092 \\
+             & B & 0.971 & $-33.96$ & 11.37 & 1,188 \\
+        \hline
+        Val  & A & 0.028 & $-42.52$ &  9.71 &   303 \\
+             & B & 0.055 & $-41.40$ & 10.60 &   350 \\
+        \hline
+        Test & A & 1.301 & $-30.53$ & 12.88 &   704 \\
+             & B & 1.315 & $-30.19$ & 14.71 &   820 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\noindent\textit{Valuation under the course risk engine.}
+With the risk engine active in both portfolios, adding valuation reduced
+cumulative return in all three periods. Cumulative return fell from
+127.75\% for C to 118.27\% for D in development, from 3.79\% to 2.41\%
+in validation, and from 113.61\% to 112.31\% on test. Validation was the
+only period in which the sign of the valuation effect changed across
+exposure settings: the filter added 1.51 percentage points under full
+exposure but reduced return by 1.38 percentage points under the risk
+engine.
+
+
+\subsection{Ablation and Robustness Analysis}
+% Result Two: Ablation (A/B/C/D), regime/crisis/year robustness, sensitivity, and failure analysis.
+\noindent\textit{Comparison with a single-method filter.}
+Figure~\ref{fig:dev-valuation-equity} compares three portfolios that use
+the same stock rankings and weekly rebalancing schedule. In development,
+the peer P/E filter removed an average of 9.4 candidates per week and
+returned 103.66\% cumulatively. The multi-method filter removed fewer than two candidates per week on average and returned 221.59\%, close to the 226.02\% return
+of selection alone. The largest annual return gap between the two filters
+occurred in 2020, when the peer-only portfolio gained approximately 5.8\%
+and the multi-method portfolio gained 34.5\%. Their annual returns were
+within one percentage point of each other in 2021, but the earlier wealth
+gap persisted.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/dev_valuation_equity.pdf}
+    \caption{Development-period wealth under full exposure, normalized
+    to one on January 3, 2017. All three portfolios use the same
+    stock-selection model and weekly rebalancing schedule.}
+    \label{fig:dev-valuation-equity}
+\end{figure}
+
+\noindent\textit{Matching the number of weekly removals.}
+The two filters removed exactly the same number of candidates at
+all 261 development rebalances. They each removed 482 stock-week
+observations across 152 active weeks, with only 100 removals in
+common (20.7\%). The multi-method and matched-peer portfolios
+differed from selection alone in their target holdings in 120
+and 118 weeks, respectively. Thus, the two rules changed the
+target portfolio about equally often, even though they frequently
+flagged different stocks.
+
+The matched-peer portfolio returned 212.44\% cumulatively,
+compared with 221.59\% for the multi-method filter and 226.02\%
+for selection alone. Matching weekly removal counts narrowed
+the multi-method advantage over the peer benchmark from 117.93
+to 9.15 percentage points. The multi-method filter also had a
+slightly higher Sharpe ratio than the matched-peer rule
+(0.971 versus 0.959), although its maximum drawdown was slightly
+deeper ($-33.96\%$ versus $-33.53\%$). These development results
+show how strongly the apparent benefit depends on the choice
+of peer benchmark. Both filters finished below selection alone.
+
+\noindent\textit{Outcomes of weekly replacements.}
+At each rebalance, we compared the stocks with positive target
+weights in A and B. Stocks targeted only by A formed the removed
+group, and stocks targeted only by B formed the incoming group.
+We included a week when the two groups had the same positive
+number of stocks and every stock in both groups had a valid
+opening price at the current and next rebalance. We then computed
+the equal-weighted open-to-open return of each group. This
+diagnostic measures the outcome of changes in target holdings.
+Individual orders, execution costs, and weight changes among
+stocks targeted by both portfolios are outside its scope. Across 119 comparable development weeks, the incoming stocks
+earned an average weekly return of 0.944\%, compared with 0.670\% for
+the outgoing stocks. Replacements outperformed in 54.6\% of those weeks.
+The ordering reversed across 50 comparable validation weeks: incoming
+stocks averaged 0.157\%, outgoing stocks averaged 0.722\%, and replacements
+outperformed in 44.0\% of weeks. Across comparable replacement weeks, the hindsight oracle earned a mean
+weekly group return of 2.290\% in development and 2.468\% in
+validation. Its average advantage over the incoming group was 1.345
+percentage points in development and 2.311 percentage points in
+validation. Table~III groups comparable weeks by the calendar year of their
+starting rebalance date. The first qualifying development week began on
+April 1, 2019, and the last began on December 20, 2021. No
+development week in 2017 or 2018 met the inclusion criteria.
+In validation, the first and last qualifying weeks began on
+January 3, 2022, and September 25, 2023, respectively. The positive development average was concentrated
+in 2019. Replacements won in 21 of 26 comparable weeks that year and
+outperformed the removed stocks by an average of 1.513 percentage
+points per week. The mean advantage was slightly negative in both
+2020 and 2021. In 2021, replacements won in 53.2\% of comparable
+weeks, yet their mean advantage was $-0.057$ percentage points.
+The gains in winning weeks were therefore insufficient to offset the
+losses in the remaining weeks. This illustrates why the frequency of
+successful replacements alone gives an incomplete account of the
+filter's performance.
+
+\begin{table}[H]
+    \centering
+    \caption{Replacement outcomes by calendar year. Each observation
+    is one comparable rebalance week. Mean advantage is the
+    equal-weighted return of incoming stocks minus that of removed
+    stocks, in percentage points (pp).}
+    \label{tab:annual-replacements}
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{llrrr}
+        \hline
+        Period & Year & Weeks & Mean adv.\ (pp) & Win rate \\
+        \hline
+        Dev & 2019 & 26 & $+1.513$ & 80.8\% \\
+            & 2020 & 46 & $-0.088$ & 41.3\% \\
+            & 2021 & 47 & $-0.057$ & 53.2\% \\
+        \hline
+        Val & 2022 & 30 & $-0.572$ & 46.7\% \\
+            & 2023 & 20 & $-0.555$ & 40.0\% \\
+        \hline
+    \end{tabular}
+\end{table}
+
+In validation, the mean replacement disadvantage was similar in 2022
+and 2023 even though the underlying returns differed. In 2022, the
+removed group gained 0.068\% per comparable week on average, while the
+incoming group lost 0.503\%. In 2023, both groups gained, but the
+incoming group returned 1.148\% compared with 1.703\% for the removed
+group. Thus, the validation result reflects two distinct outcomes:
+replacing a slightly positive group with a losing group in one year,
+and replacing a profitable group with a less profitable one in the next.
+
+\noindent\textit{Sensitivity to disagreement across valuation methods.}
+We varied the maximum permitted ratio of the highest to the lowest valid
+fair-value estimate while keeping the bearish cutoff fixed at $-30\%$.
+Tightening the ratio limit from the frozen value of 2.0 to 1.5 reduced
+average weekly removals from 1.85 to 1.06 and raised cumulative return
+slightly, from 221.59\% to 222.69\%. Relaxing the limit to 3.0 increased
+average weekly removals to 2.86 and reduced cumulative return to 192.86\%.
+The development portfolio was therefore more sensitive to relaxing the
+agreement requirement than to tightening it over the range examined.
+A second comparison held the spread limit fixed at 2.0 and varied
+the discount required for a bearish vote. Under the $-20\%$ cutoff,
+a smaller discount was sufficient to trigger a vote. The filter
+removed 2.38 candidates per week on average and produced a cumulative
+return of 208.21\%. Under the stricter $-40\%$ cutoff, average removals
+fell to 1.15 per week and cumulative return was 207.90\%. Both
+settings finished below the 221.59\% return of the frozen $-30\%$
+rule, which removed 1.85 candidates per week on average.
+
+These results distinguish the mechanical effect of a threshold from
+its portfolio effect. Requiring a larger discount reduced the number
+of removals as expected. Returns, however, depended on which candidates
+crossed the cutoff and which stocks took their places. Neither the
+most permissive nor the most restrictive voting threshold produced
+the highest return among these three settings. All sensitivity
+comparisons were retrospective development-period diagnostics. The
+held-out evaluation used the original $-30\%$ cutoff and 2.0 spread
+limit.
+
+\noindent\textit{Interpreting replacement and portfolio returns.}
+The validation results illustrate the difference between a portfolio
+comparison and a replacement diagnostic. Under full exposure, the
+filtered portfolio finished 1.51 percentage points ahead of selection
+alone, even though incoming stocks underperformed removed stocks by
+an average of 0.565 percentage points per comparable replacement week.
+The portfolio comparison follows the full sequence of holdings and
+their weights through time. The diagnostic gives the same weight to
+each eligible week, averages returns within each changed group, and
+excludes weeks without a balanced, observable substitution. A week in
+which one small position changes therefore receives the same weight
+in the diagnostic as a week with several substitutions. The sign of
+the average replacement advantage need not match the sign of the
+difference in cumulative portfolio returns. A holdings-weighted
+attribution would be needed to quantify how much each substitution
+contributed to the portfolio-level difference.
+
+% ==============================================================================
+% 8. CONCLUSIONS
+% ==============================================================================
+\section{Conclusions}
+\label{sec:conclusion}
+
+In this paper, we have evaluated whether agreement across three
+point-in-time fundamental valuations provides a useful basis for removing
+stocks from a machine-ranked growth portfolio. Under full exposure, the multi-method filter improved cumulative return relative to selection alone only in validation. With the course risk
+engine active, adding the filter reduced cumulative return in all three
+periods. In the full-exposure test comparison, adding the valuation filter
+raised the Sharpe ratio from 1.301 to 1.315 and narrowed maximum
+drawdown by 0.34 percentage points. These modest risk improvements accompanied a
+2.14-percentage-point reduction in cumulative return and an increase in
+annualized turnover from 12.88 to 14.71. For this portfolio, the choice
+to apply the filter therefore depends on how much an investor values the
+observed reduction in risk relative to the additional trading.
+
+The development backtest also shows why the choice of benchmark matters.
+On the same development-period stock rankings, the multi-method
+portfolio earned 221.59\%, compared with 103.66\% for the peer-only
+filter and 226.02\% for selection alone. The multi-method advantage over the peer benchmark fell from
+117.93 to 9.15 percentage points when the peer rule matched
+the number of candidates removed each week. The choice of which
+stocks to exclude still mattered in this development sample,
+but neither filter improved cumulative return over the original
+selection portfolio.
+The replacement analysis gives this finding a practical interpretation:
+a valuation flag is useful to a portfolio manager only to the extent
+that acting on it leads to a better allocation. The stocks admitted by
+the filter outperformed the stocks they replaced in 54.6\% of comparable
+development weeks and 44.0\% of comparable validation weeks. These
+results are specific to the growth-stock ranking and historical periods
+examined here. A prospective evaluation could log both target portfolios before each rebalance, track the orders actually filled, and compare
+their realized execution costs with the six basis points per
+dollar traded assumed in this study. This would show whether
+the small observed differences in risk persist under the spreads
+and market impact encountered in trading.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
