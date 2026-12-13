@@ -1,0 +1,1612 @@
+\documentclass[10pt,twocolumn]{article}
+
+
+% Packages
+
+
+\usepackage[margin=0.75in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric}
+
+
+% Hyperlink Settings
+
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue
+}
+
+
+% Title and Author Information
+
+
+\title{
+Point-in-Time Valuation as a Risk Screen for
+Machine-Learning Growth Stock Selection
+}
+
+\author{
+Bruce Qi\\
+Columbia University\\
+UNI: jq2445\\
+\texttt{jq2445@columbia.edu}
+}
+
+\date{}
+
+\begin{document}
+
+\maketitle
+
+
+% Abstract
+
+
+\begin{abstract}
+Machine-learning equity-selection systems can identify stocks with attractive predicted returns, but selecting high-growth candidates without considering their prevailing valuations may expose investors to substantial downside risk.
+Applying valuation in a historical trading pipeline is difficult because accounting information must be aligned point in time, individual valuation methods frequently produce missing or unstable estimates, and portfolio improvements must remain meaningful after turnover and transaction costs.
+In this paper, we propose a novel scheme that uses a multi-method point-in-time valuation filter as a risk-control layer for machine-learning growth-stock selection.
+The scheme combines sector-relative trailing price-to-earnings valuation, each stock's historical enterprise-value-to-earnings-before-interest-taxes-depreciation-and-amortization range, and a per-share discounted-cash-flow model, while requiring agreement between at least two valid estimates before removing a candidate.
+First, we formalize a causal valuation interface that uses only information available at each weekly portfolio decision and handles missing estimates without artificial imputation.
+Secondly, we integrate the valuation filter into a constrained portfolio pipeline in which rejected candidates are replaced by the next-ranked securities and evaluate its marginal contribution across development, validation, and held-out test periods.
+Thirdly, we find that the filter raises the test-period Sharpe ratio from $1.301$ to $1.374$ and improves maximum drawdown from $-30.53\%$ to $-28.08\%$, but produces inconsistent effects across periods and increases annual turnover from $12.88$ to $14.79$, indicating that it is better interpreted as an experimental risk screen than as a consistently reliable return-ranking signal.
+\end{abstract}
+
+\noindent\textbf{Keywords:}
+point-in-time valuation, machine learning, equity selection,
+portfolio construction, discounted cash flow, risk management.
+
+
+% 1. Introduction
+
+
+\section{Introduction}
+
+Machine-learning models provide a flexible framework for identifying cross-sectional patterns in expected equity returns and have become increasingly relevant to systematic portfolio construction.
+Such models can support security screening, growth-stock selection, and periodic portfolio rebalancing across a large investment universe.
+Nevertheless, a stock with a high predicted return is not necessarily attractive at its prevailing market price, particularly when growth expectations have already been incorporated into its valuation.
+This distinction is economically important because portfolios concentrated in highly ranked growth stocks may generate strong raw returns while remaining exposed to high volatility and severe drawdowns.
+In our preliminary machine-learning stock-selection experiment, an equal-weight Top-20 portfolio achieved a cumulative return of $194.76\%$, compared with $148.07\%$ for the SPY exchange-traded fund over the aligned evaluation period from May 2020 through September 2025.
+However, the portfolio produced a lower Sharpe ratio of $0.93$ compared with $1.05$ for SPY and a substantially larger maximum drawdown of $-38.95\%$ compared with $-24.50\%$.
+These findings motivate the use of valuation as an additional risk-control layer, but implementing such a layer requires addressing point-in-time data availability, missing or unstable valuation estimates, and the trading costs created by additional portfolio replacements.
+
+Existing approaches do not fully resolve these challenges.
+Prediction-oriented stock-selection systems commonly rank securities according to estimated returns or classification scores, but predictive ranking alone does not determine whether a security is reasonably priced.
+Conversely, conventional valuation approaches often rely on a single multiple or discounted-cash-flow estimate, even though individual valuation methods can become unavailable or unreliable when earnings are negative, accounting observations are missing, or long-horizon assumptions are unstable.
+Historical valuation studies may also introduce look-ahead bias when they align financial statements by fiscal period rather than by the date on which the information became available to investors.
+Moreover, an apparently successful valuation signal may have limited practical value if it improves one evaluation period but fails in other periods or creates excessive turnover.
+It is therefore important to develop a valuation mechanism that is point-in-time causal, robust to missing estimates, compatible with an existing stock-selection pipeline, and evaluated in terms of both portfolio utility and implementation cost.
+
+Our basic idea is to treat valuation as a conservative screening mechanism rather than as an independent return-ranking model.
+For every candidate selected by the underlying machine-learning system, we construct three complementary point-in-time value estimates.
+The first compares the candidate's trailing price-to-earnings ratio with those of historical index constituents in the same Global Industry Classification Standard sector.
+The second evaluates the stock relative to its own historical enterprise-value-to-earnings-before-interest-taxes-depreciation-and-amortization range.
+The third applies a per-share FinRobot discounted-cash-flow model using financial information and interest rates available at the portfolio decision date.
+A candidate is removed only when at least two valid methods estimate its value below $70\%$ of its current market price and the ratio between the highest and lowest point estimates does not exceed $3.0$.
+This agreement rule reduces dependence on any single valuation model, while candidates with fewer than two valid estimates remain eligible rather than being evaluated using artificially imputed inputs.
+
+In this paper, we propose a novel point-in-time valuation scheme that screens potentially overvalued securities from a machine-learning growth-stock portfolio before weekly rebalancing.
+The proposed scheme preserves the ranking produced by the original selection model, removes no more than three securities from the initial Top-10 candidate set, and fills each vacancy with the next-ranked eligible security.
+First, we formalize a causal valuation interface that combines sector-relative price-to-earnings valuation, historical enterprise-value-to-earnings-before-interest-taxes-depreciation-and-amortization valuation, and per-share discounted-cash-flow analysis while explicitly handling missing estimates.
+Secondly, we integrate the filter into a constrained portfolio pipeline with weekly rebalancing, long-only positions, whole-share execution, a maximum invested exposure of $95\%$, and transaction costs of six basis points per trade.
+Thirdly, we evaluate the filter's marginal contribution across development, validation, and held-out test periods and find mixed evidence: the test-period Sharpe ratio increases from $1.301$ to $1.374$ and maximum drawdown improves from $-30.53\%$ to $-28.08\%$, but development-period Sharpe declines from $0.980$ to $0.956$, validation-period improvement is small, and annual turnover increases from $12.88$ to $14.79$.
+These results support interpreting the proposed module as an experimental risk screen rather than as a consistently reliable valuation-ranking signal.
+
+The remainder of this paper is organized as follows.
+Section~\ref{sec:related_work} reviews machine-learning equity selection, relative valuation, and discounted-cash-flow approaches.
+Section~\ref{sec:system_model} introduces the notation, point-in-time information structure, portfolio pipeline, and formal research problem.
+Section~\ref{sec:solution} presents the proposed multi-method valuation filter and its integration with the weekly portfolio process.
+Section~\ref{sec:analysis} analyzes the filter's causal properties, decision coverage, and computational complexity.
+Section~\ref{sec:evaluation} describes the experimental design and reports the development, validation, test, ablation, turnover, and rank-information-coefficient results.
+Finally, Section~\ref{sec:conclusion} summarizes the findings, limitations, and directions for future research.
+
+
+% 2. Related Works
+
+
+\section{Related Works}
+\label{sec:related_work}
+
+Existing research relevant to this study can be classified into three categories: machine-learning methods for equity-return prediction, relative valuation based on comparable firms and trading multiples, and intrinsic valuation based on discounted cash flows or financial artificial-intelligence systems.
+The first category focuses primarily on predicting the cross-section of expected returns, whereas the second and third categories estimate whether the prevailing market price is supported by accounting fundamentals.
+Our work connects these research streams by using valuation as a point-in-time screening layer applied after machine-learning stock selection, rather than using valuation as a stand-alone return predictor.
+
+Machine-learning asset-pricing studies use flexible statistical models to capture nonlinear relationships between firm characteristics and future returns.
+Gu, Kelly, and Xiu compare a broad range of machine-learning methods and find that tree-based models and neural networks can improve out-of-sample return prediction by capturing nonlinear interactions among characteristics \cite{gu2020empirical}.
+Chen, Pelger, and Zhu develop a deep-learning asset-pricing framework that jointly models individual returns, nonlinear factors, and time-varying economic conditions \cite{chen2024deep}.
+FinRL provides a modular framework in which data processing, trading environments, learning algorithms, backtesting, and execution constraints can be combined within a unified quantitative-finance pipeline \cite{liu2021finrl}.
+These studies demonstrate the predictive and implementation potential of machine learning, but a high predicted return does not by itself establish that a security is reasonably valued at the portfolio decision date.
+Our study therefore treats the output of the selection model as an input candidate ranking and investigates whether a separate valuation screen adds incremental portfolio value.
+
+Relative-valuation methods estimate a firm's value by comparing its accounting or operating measures with those of similar firms.
+Alford shows that the choice of comparable firms affects the accuracy of price-to-earnings valuation and examines industry membership, firm size, and earnings-growth characteristics as mechanisms for selecting peers \cite{alford1992effect}.
+Liu, Nissim, and Thomas evaluate a broad set of valuation multiples and report that earnings-based multiples generally explain observed equity values more accurately than multiples based on cash flow, book value, or sales \cite{liu2002equity}.
+Although relative valuation is transparent and computationally efficient, it remains sensitive to the composition of the peer group, negative or missing denominators, and market-wide mispricing within a sector.
+A single contemporaneous multiple also provides limited protection when comparable firms are themselves expensive.
+To mitigate these weaknesses, our filter combines a sector-relative trailing price-to-earnings estimate with a stock-specific historical enterprise-value-to-earnings-before-interest-taxes-depreciation-and-amortization range and requires confirmation from another valuation method before rejecting a candidate.
+
+Discounted-cash-flow methods estimate intrinsic value from expected future cash flows and an appropriate discount rate.
+Kaplan and Ruback provide empirical evidence on the relationship between transaction values and discounted cash-flow forecasts, while also demonstrating the importance of assumptions about risk premia and terminal value \cite{kaplan1995valuation}.
+More recently, FinRobot introduced an open-source financial-agent architecture that combines large language models with specialized financial tools and structured analytical workflows \cite{yang2024finrobot}.
+Its equity-research extension applies financial agents to company analysis and valuation, including the construction of discounted-cash-flow outputs \cite{zhou2024finrobot}.
+However, a sophisticated valuation engine does not automatically produce a valid historical trading signal: financial inputs must be restricted to information available at each decision date, per-share quantities must be constructed consistently, and unstable long-horizon estimates must not dominate portfolio decisions.
+Our approach addresses these issues by using a deterministic point-in-time discounted-cash-flow calculation as one member of a three-method voting rule and by preserving candidate eligibility whenever fewer than two valid estimates are available.
+
+
+% 3. System Model and Problem Formulation
+
+
+\section{System Model and Problem Formulation}
+\label{sec:system_model}
+
+\subsection{Notation}
+
+We consider a long-only equity portfolio evaluated over a sequence of
+weekly rebalancing dates
+$\mathcal{T}=\{t_1,t_2,\ldots,t_T\}$.
+At each date $t$, the machine-learning selection module assigns a
+ranking score to every eligible stock.
+A point-in-time valuation module then determines whether any of the
+highest-ranked candidates should be removed before the target portfolio
+is constructed.
+Table~\ref{tab:notation} summarizes the main notation.
+
+\begin{table*}[t]
+\centering
+\caption{Main notation used in the portfolio and valuation models.}
+\label{tab:notation}
+\small
+\begin{tabular}{ll}
+\toprule
+Symbol & Definition \\
+\midrule
+$\mathcal{T}$ &
+Set of weekly portfolio decision dates \\
+
+$\mathcal{F}_{t}$ &
+Information available to the strategy at decision date $t$ \\
+
+$\mathcal{U}_{t}$ &
+Point-in-time eligible stock universe at date $t$ \\
+
+$s_{i,t}$ &
+Machine-learning selection score for stock $i$ at date $t$ \\
+
+$\mathcal{C}_{t}$ &
+Ordered candidate set produced by the selection model \\
+
+$P_{i,t}$ &
+Observed market price of stock $i$ at decision date $t$ \\
+
+$\widehat{V}^{PE}_{i,t}$ &
+Value estimate produced by the sector-relative P/E method \\
+
+$\widehat{V}^{EV}_{i,t}$ &
+Value estimate produced by the historical EV/EBITDA method \\
+
+$\widehat{V}^{DCF}_{i,t}$ &
+Per-share value estimate produced by the DCF method \\
+
+$\mathcal{M}_{i,t}$ &
+Set of valid valuation methods for stock $i$ at date $t$ \\
+
+$\rho_{i,t}^{m}$ &
+Value-to-price ratio for stock $i$ under method $m$ \\
+
+$z_{i,t}$ &
+Indicator that stock $i$ is rejected by the valuation filter \\
+
+$\mathcal{H}_{t}$ &
+Final set of portfolio holdings after valuation screening \\
+
+$\mathbf{w}_{t}$ &
+Target portfolio-weight vector at date $t$ \\
+
+$r_{i,t+1}$ &
+Return of stock $i$ following the decision at date $t$ \\
+
+$r_{p,t+1}$ &
+Net portfolio return following the decision at date $t$ \\
+
+$\tau_t$ &
+Portfolio turnover at rebalance date $t$ \\
+
+$c$ &
+Proportional transaction-cost rate, equal to $0.0006$ \\
+
+$N$ &
+Target number of portfolio holdings, equal to $10$ \\
+
+$K$ &
+Maximum number of valuation rejections per week, equal to $3$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+
+\subsection{Point-in-Time Information Model}
+
+Let $\mathcal{F}_{t}$ denote the information set available when the
+portfolio decision for date $t$ is made.
+It contains only market prices, accounting observations, index
+membership records, sector classifications, and interest-rate data
+whose recorded availability dates are no later than $t$.
+Every selection score, valuation estimate, and portfolio weight must
+therefore be measurable with respect to $\mathcal{F}_{t}$.
+
+The causality requirement can be expressed as
+
+\begin{equation}
+s_{i,t},\;
+\widehat{V}^{m}_{i,t},\;
+z_{i,t},\;
+w_{i,t}
+\in \mathcal{F}_{t},
+\qquad
+m\in\{PE,EV,DCF\}.
+\label{eq:causality}
+\end{equation}
+
+The decision formed using $\mathcal{F}_{t}$ is executed at the next
+available market open.
+Future prices, future financial statements, and retrospectively revised
+inputs are excluded from the decision rule.
+This restriction separates the economic value of the valuation module
+from improvements that could arise through look-ahead bias.
+
+
+\subsection{Selection and Portfolio Model}
+
+For every $i\in\mathcal{U}_{t}$, the selection module produces a score
+$s_{i,t}$.
+The ordered candidate list is
+
+\begin{equation}
+\mathcal{C}_{t}
+=
+\operatorname{argsort}_{i\in\mathcal{U}_{t}}
+\left(s_{i,t};\text{ descending}\right).
+\label{eq:candidate_ranking}
+\end{equation}
+
+Without valuation screening, the baseline strategy selects the first
+$N=10$ candidates from $\mathcal{C}_{t}$.
+With valuation screening, the strategy evaluates candidates in ranking
+order, removes at most $K=3$ rejected names, and replaces them with the
+next-ranked eligible securities until $N$ holdings have been obtained.
+The resulting holding set is denoted by $\mathcal{H}_{t}$.
+
+Let $\mathbf{w}_{t}=(w_{1,t},\ldots,w_{|\mathcal{U}_{t}|,t})^{\top}$
+be the target-weight vector.
+The portfolio is long-only and satisfies
+
+\begin{align}
+w_{i,t} &\geq 0,
+\label{eq:long_only}\\
+w_{i,t} &= 0,
+\qquad i\notin\mathcal{H}_{t},
+\label{eq:inactive_weights}\\
+0.05 &\leq w_{i,t}\leq 0.15,
+\qquad i\in\mathcal{H}_{t},
+\label{eq:weight_bounds}\\
+\sum_{i\in\mathcal{U}_{t}}w_{i,t} &\leq 0.95.
+\label{eq:exposure_constraint}
+\end{align}
+
+The remaining portfolio value is held as cash.
+Execution uses whole shares, without short selling or leverage.
+
+
+\subsection{Multi-Method Valuation Model}
+
+For each candidate $i$, the system attempts to construct three
+point-in-time value estimates:
+
+\begin{equation}
+\widehat{\mathbf{V}}_{i,t}
+=
+\left(
+\widehat{V}^{PE}_{i,t},
+\widehat{V}^{EV}_{i,t},
+\widehat{V}^{DCF}_{i,t}
+\right).
+\label{eq:valuation_vector}
+\end{equation}
+
+Because accounting inputs can be missing or economically invalid, not
+every method produces an admissible estimate.
+We define the valid-method set as
+
+\begin{equation}
+\begin{aligned}
+\mathcal{M}_{i,t}
+=
+\bigl\{
+m\in\{PE,EV,DCF\}:\
+&\widehat{V}^{m}_{i,t}\in(0,\infty),\\
+&\widehat{V}^{m}_{i,t}
+\text{ is }\mathcal{F}_{t}\text{-measurable}
+\bigr\}.
+\end{aligned}
+\label{eq:valid_methods}
+\end{equation}
+
+For every valid method $m\in\mathcal{M}_{i,t}$, the value-to-price
+ratio is
+
+\begin{equation}
+\rho^{m}_{i,t}
+=
+\frac{\widehat{V}^{m}_{i,t}}{P_{i,t}}.
+\label{eq:value_price_ratio}
+\end{equation}
+
+A method classifies a candidate as materially overvalued when
+
+\begin{equation}
+\rho^{m}_{i,t}<\theta,
+\qquad
+\theta=0.70.
+\label{eq:method_rejection}
+\end{equation}
+
+To prevent a decision from being dominated by mutually inconsistent
+estimates, we define the valuation-dispersion ratio
+
+\begin{equation}
+D_{i,t}
+=
+\frac{
+\max_{m\in\mathcal{M}_{i,t}}
+\widehat{V}^{m}_{i,t}
+}{
+\min_{m\in\mathcal{M}_{i,t}}
+\widehat{V}^{m}_{i,t}
+}.
+\label{eq:dispersion}
+\end{equation}
+
+The final rejection indicator is
+
+\begin{equation}
+z_{i,t}
+=
+\mathbf{1}
+\left\{
+\begin{array}{l}
+|\mathcal{M}_{i,t}|\geq 2,\\
+\displaystyle
+\sum_{m\in\mathcal{M}_{i,t}}
+\mathbf{1}\{\rho^{m}_{i,t}<0.70\}\geq 2,\\
+D_{i,t}\leq 3.0
+\end{array}
+\right\}.
+\label{eq:rejection_rule}
+\end{equation}
+
+Thus, a candidate is rejected only if at least two valid methods agree
+that its estimated value is below $70\%$ of its market price and the
+valid estimates do not differ by more than a factor of three.
+If fewer than two valid estimates are available, then $z_{i,t}=0$ and
+the candidate remains eligible.
+This missing-data policy avoids converting unavailable information into
+a negative valuation judgment.
+
+
+\subsection{Return, Turnover, and Cost Model}
+
+Let $\widetilde{\mathbf{w}}_{t^-}$ denote the portfolio weights
+immediately before rebalancing at date $t$, after the previous holdings
+have drifted with market prices.
+One-way portfolio turnover is defined as
+
+\begin{equation}
+\tau_t
+=
+\sum_{i\in\mathcal{U}_{t}}
+\left|
+w_{i,t}-\widetilde{w}_{i,t^-}
+\right|.
+\label{eq:turnover}
+\end{equation}
+
+The proportional transaction cost at each rebalance is
+
+\begin{equation}
+TC_t=c\tau_t,
+\qquad
+c=0.0006.
+\label{eq:transaction_cost}
+\end{equation}
+
+The portfolio return following decision date $t$ is
+
+\begin{equation}
+r_{p,t+1}
+=
+\sum_{i\in\mathcal{U}_{t}}
+w_{i,t}r_{i,t+1}
+-
+TC_t.
+\label{eq:portfolio_return}
+\end{equation}
+
+Given a sequence of net portfolio returns, annualized turnover is
+
+\begin{equation}
+\operatorname{Turnover}_{ann}
+=
+A_{\tau}
+\frac{1}{T}
+\sum_{t\in\mathcal{T}}\tau_t,
+\label{eq:annual_turnover}
+\end{equation}
+
+where $A_{\tau}$ is the annualization factor corresponding to the
+weekly rebalancing frequency.
+
+
+\subsection{Problem Formulation}
+
+The purpose of the valuation module is not to replace the underlying
+machine-learning ranking.
+Instead, the research problem is to determine whether the filter
+provides positive marginal portfolio value after accounting for risk
+and implementation cost.
+
+Let $\pi_{0}$ denote the baseline selection-only portfolio policy and
+let $\pi_{V}$ denote the otherwise identical policy with valuation
+screening.
+For a policy $\pi$, define its risk-adjusted utility as
+
+\begin{equation}
+J(\pi)
+=
+\operatorname{SR}(\pi)
+-
+\lambda_{\tau}
+\operatorname{Turnover}_{ann}(\pi),
+\label{eq:utility}
+\end{equation}
+
+where $\operatorname{SR}(\pi)$ is the annualized Sharpe ratio and
+$\lambda_{\tau}\geq 0$ represents the penalty placed on implementation
+cost.
+
+The marginal contribution of valuation is
+
+\begin{equation}
+\Delta J
+=
+J(\pi_{V})-J(\pi_{0}).
+\label{eq:marginal_utility}
+\end{equation}
+
+The empirical question is whether $\Delta J>0$ outside the period used
+to design the filter, subject to
+
+\begin{align}
+&\text{point-in-time causality,}
+\label{eq:constraint_causality}\\
+&\text{long-only and exposure constraints,}
+\label{eq:constraint_portfolio}\\
+&\sum_{i\in\mathcal{C}_{t}}z_{i,t}\leq K,
+\label{eq:constraint_rejections}\\
+&|\mathcal{H}_{t}|=N.
+\label{eq:constraint_holdings}
+\end{align}
+
+Because the empirical implementation does not estimate a numerical
+value for $\lambda_{\tau}$, the evaluation reports Sharpe ratio,
+maximum drawdown, rank information coefficient, and annual turnover
+separately rather than collapsing them into a single optimized score.
+This design makes the trade-off between risk-adjusted performance and
+portfolio cost directly observable.
+
+
+% 4. Proposed Solution
+
+
+\section{Proposed Solution}
+\label{sec:solution}
+
+\subsection{Solution Overview}
+
+The proposed solution inserts a point-in-time valuation layer between
+the machine-learning selection model and portfolio construction.
+The selection model first ranks the eligible growth-technology
+securities.
+The valuation module then evaluates the first thirteen ranked
+candidates, allowing up to three rejected securities among the original
+Top-10 holdings to be replaced by the next-ranked candidates.
+Each candidate is evaluated using three complementary methods:
+sector-relative trailing price-to-earnings valuation, the candidate's
+own historical enterprise-value-to-EBITDA distribution, and a
+per-share discounted-cash-flow model.
+Figure~\ref{fig:architecture} summarizes the resulting pipeline.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+    node distance=4mm,
+    box/.style={
+        rectangle,
+        rounded corners,
+        draw=black,
+        align=center,
+        text width=0.78\columnwidth,
+        minimum height=7mm,
+        font=\small
+    },
+    arrow/.style={
+        -{Latex[length=2mm]},
+        thick
+    }
+]
+
+\node[box] (data) {
+Point-in-Time Data\\
+Prices, Fundamentals, Membership, Rates
+};
+
+\node[box, below=of data] (selection) {
+Machine-Learning Selection\\
+Rank Growth-Technology Candidates
+};
+
+\node[box, below=of selection] (valuation) {
+Three Valuation Methods\\
+Peer P/E, Own EV/EBITDA, DCF
+};
+
+\node[box, below=of valuation] (decision) {
+Agreement Filter\\
+At Least Two Methods, Spread $\leq 3.0$
+};
+
+\node[box, below=of decision] (portfolio) {
+Portfolio Construction\\
+Top 10, At Most Three Replacements
+};
+
+\node[box, below=of portfolio] (backtest) {
+Point-in-Time Backtest\\
+Next-Open Execution and Transaction Costs
+};
+
+\draw[arrow] (data) -- (selection);
+\draw[arrow] (selection) -- (valuation);
+\draw[arrow] (valuation) -- (decision);
+\draw[arrow] (decision) -- (portfolio);
+\draw[arrow] (portfolio) -- (backtest);
+
+\end{tikzpicture}
+\caption{
+Architecture of the proposed valuation-screening pipeline.
+All inputs to the selection and valuation modules are restricted to
+information available at the corresponding portfolio decision date.
+}
+\label{fig:architecture}
+\end{figure}
+
+The design is deliberately conservative.
+No candidate is rejected when fewer than two valid valuation methods
+are available, and no missing accounting input is replaced with a
+model-generated estimate.
+The filter therefore distinguishes between evidence of overvaluation
+and an inability to produce a reliable valuation.
+It also preserves the original machine-learning ranking whenever the
+valuation evidence is insufficient or internally inconsistent.
+
+
+\subsection{Sector-Relative Price-to-Earnings Valuation}
+
+For every stock $i$, the system retrieves its four most recent
+point-in-time quarterly observations and computes trailing earnings per
+share as
+
+\begin{equation}
+EPS_{i,t}^{TTM}
+=
+\sum_{q=0}^{3} EPS_{i,t-q}.
+\label{eq:ttm_eps}
+\end{equation}
+
+The corresponding trailing price-to-earnings ratio is
+
+\begin{equation}
+PE_{i,t}
+=
+\frac{P_{i,t}}{EPS_{i,t}^{TTM}}.
+\label{eq:trailing_pe}
+\end{equation}
+
+A potential peer is valid only if it is a point-in-time index member,
+has positive trailing earnings, belongs to the same sector as the
+candidate, and satisfies
+
+\begin{equation}
+1 < PE_{j,t} < 120.
+\label{eq:peer_pe_bounds}
+\end{equation}
+
+Let $\mathcal{P}_{i,t}$ denote the valid peer set for candidate $i$.
+The peer method is unavailable when
+
+\begin{equation}
+|\mathcal{P}_{i,t}|<3.
+\label{eq:min_peers}
+\end{equation}
+
+Otherwise, the system calculates the 25th, 50th, and 75th percentiles
+of the sector peer multiples:
+
+\begin{equation}
+\begin{aligned}
+Q_{i,t}^{PE}(p)
+&=
+\operatorname{Quantile}_{p}
+\left(
+\left\{
+PE_{j,t}:j\in\mathcal{P}_{i,t}
+\right\}
+\right),\\
+&\hspace{1cm}
+p\in\{0.25,0.50,0.75\}.
+\end{aligned}
+\label{eq:peer_quantiles}
+\end{equation}
+
+The resulting valuation band is
+
+\begin{equation}
+\widehat{V}_{i,t}^{PE}(p)
+=
+Q_{i,t}^{PE}(p)EPS_{i,t}^{TTM}.
+\label{eq:peer_value}
+\end{equation}
+
+The median peer estimate,
+$\widehat{V}_{i,t}^{PE}(0.50)$, is used in the final agreement rule,
+while the lower and upper quantiles provide a valuation range.
+
+
+\subsection{Historical EV/EBITDA Valuation}
+
+The second method compares each candidate with its own historical
+enterprise-value-to-EBITDA distribution.
+Quarterly EBITDA per share is approximated by
+
+Let $R_{i,q}$ denote quarterly revenue per share and let $M_{i,q}$
+denote the corresponding EBITDA margin.
+Quarterly EBITDA per share, denoted by $E_{i,q}$, is approximated as
+
+\begin{equation}
+E_{i,q}
+=
+R_{i,q}\times M_{i,q}.
+\label{eq:quarterly_ebitda}
+\end{equation}
+
+Trailing EBITDA per share for historical filing $q$ is
+
+\begin{equation}
+EBITDA_{i,q}^{TTM}
+=
+\sum_{\ell=0}^{3} EBITDA_{i,q-\ell}.
+\label{eq:ttm_ebitda}
+\end{equation}
+
+For each filing, the system determines its information-availability
+date using the accepted date, then the filing date when the accepted
+date is unavailable, and finally the fiscal date plus 60 days as a
+fallback.
+The stock price used for the historical multiple is the most recent
+price observed no later than that availability date.
+
+The historical EV/EBITDA multiple is
+
+\begin{equation}
+M_{i,q}^{EV}
+=
+\frac{
+P_{i,q}
++
+DebtPerShare_{i,q}
+-
+CashPerShare_{i,q}
+}{
+EBITDA_{i,q}^{TTM}
+}.
+\label{eq:historical_ev_multiple}
+\end{equation}
+
+A historical observation is retained only when
+
+\begin{equation}
+1 < M_{i,q}^{EV} < 100.
+\label{eq:ev_multiple_bounds}
+\end{equation}
+
+The method requires at least eight historical fundamental observations
+and at least five valid multiples.
+Using the valid history $\mathcal{E}_{i,t}$, the system estimates the
+current equity value per share as
+
+\begin{equation}
+\widehat{V}_{i,t}^{EV}(p)
+=
+Q_{i,t}^{EV}(p)
+EBITDA_{i,t}^{TTM}
+-
+NetDebt_{i,t},
+\label{eq:historical_ev_value}
+\end{equation}
+
+where
+
+\begin{equation}
+Q_{i,t}^{EV}(p)
+=
+\operatorname{Quantile}_{p}
+\left(
+\mathcal{E}_{i,t}
+\right),
+\qquad
+p\in\{0.25,0.50,0.75\},
+\label{eq:ev_quantiles}
+\end{equation}
+
+and
+
+\begin{equation}
+NetDebt_{i,t}
+=
+DebtPerShare_{i,t}
+-
+CashPerShare_{i,t}.
+\label{eq:net_debt}
+\end{equation}
+
+The method is considered invalid if the resulting valuation band
+contains a non-finite or non-positive value.
+
+
+\subsection{Point-in-Time Discounted-Cash-Flow Valuation}
+
+The third method uses the course FinRobot per-share discounted-cash-flow
+implementation.
+Let $FCF_{i,t+h}$ denote the projected free cash flow per share in
+forecast year $h$, let $r_{i,t}$ denote the discount rate, and let $H$
+denote the explicit forecast horizon.
+The present value of the explicit forecast period is
+
+\begin{equation}
+PV_{i,t}^{FCF}
+=
+\sum_{h=1}^{H}
+\frac{FCF_{i,t+h}}
+{(1+r_{i,t})^{h}}.
+\label{eq:dcf_explicit}
+\end{equation}
+
+Terminal value is represented by the perpetual-growth model:
+
+\begin{equation}
+TV_{i,t}
+=
+\frac{
+FCF_{i,t+H}(1+g)
+}{
+r_{i,t}-g
+},
+\qquad
+g=0.025.
+\label{eq:terminal_value}
+\end{equation}
+
+The discounted terminal value is
+
+\begin{equation}
+PV_{i,t}^{TV}
+=
+\frac{TV_{i,t}}
+{(1+r_{i,t})^{H}}.
+\label{eq:discounted_terminal_value}
+\end{equation}
+
+The DCF equity value is constructed from the present value of operating
+cash flows and terminal value, adjusted for net debt.
+The implementation uses an equity-risk-premium assumption of $5\%$, a
+terminal growth rate of $2.5\%$, a debt spread of $2\%$, and zero
+working-capital change, consistent with the course FinRobot example.
+The model produces a lower estimate, a central fair-value estimate, and
+an upper estimate:
+
+\begin{equation}
+\widehat{\mathbf{V}}_{i,t}^{DCF}
+=
+\left(
+\widehat{V}_{i,t}^{DCF,L},
+\widehat{V}_{i,t}^{DCF,M},
+\widehat{V}_{i,t}^{DCF,H}
+\right).
+\label{eq:dcf_band}
+\end{equation}
+
+The DCF method is unavailable when net debt is missing or the validated
+input model rejects another required accounting input.
+Non-finite and non-positive valuation outputs are also discarded.
+
+
+\subsection{Cross-Method Aggregation}
+
+Each valid method produces a lower, central, and upper estimate:
+
+\begin{equation}
+\widehat{\mathbf{V}}_{i,t}^{m}
+=
+\left(
+\widehat{V}_{i,t}^{m,L},
+\widehat{V}_{i,t}^{m,M},
+\widehat{V}_{i,t}^{m,H}
+\right).
+\label{eq:method_band}
+\end{equation}
+
+When at least two methods are valid, the combined fair value is the
+median of their central estimates:
+
+\begin{equation}
+\widehat{V}_{i,t}^{C}
+=
+\operatorname{Median}
+\left\{
+\widehat{V}_{i,t}^{m,M}:
+m\in\mathcal{M}_{i,t}
+\right\}.
+\label{eq:combined_fair_value}
+\end{equation}
+
+The reported lower bound is the smallest lower estimate across valid
+methods, while the upper bound is the largest upper estimate.
+Mispricing is measured as combined fair value divided by current price,
+minus one.
+
+The spread between methods is
+
+\begin{equation}
+S_{i,t}
+=
+\frac{
+\max_{m\in\mathcal{M}_{i,t}}
+\widehat{V}_{i,t}^{m,M}
+}{
+\min_{m\in\mathcal{M}_{i,t}}
+\widehat{V}_{i,t}^{m,M}
+}.
+\label{eq:method_spread_solution}
+\end{equation}
+
+A stock is rejected only when at least two central estimates are below
+$70\%$ of its current price and $S_{i,t}\leq 3.0$.
+This voting rule prevents one extreme estimate from determining the
+portfolio decision.
+
+
+\subsection{Candidate Filtering Algorithm}
+
+Algorithm~\ref{alg:valuation_filter} presents the complete filtering
+procedure.
+Only candidates assigned to the growth-technology bucket are ranked
+for valuation.
+The first thirteen names are valued because the system may require
+three replacements for the original Top-10 portfolio.
+
+\begin{algorithm}[t]
+\caption{Point-in-Time Multi-Method Valuation Filter}
+\label{alg:valuation_filter}
+\begin{algorithmic}[1]
+\Require Decision date $t$, candidates $\mathcal{C}_t$,
+         point-in-time data view $\mathcal{F}_t$
+\Ensure Filtered candidate sequence $\mathcal{C}_t^{V}$
+
+\State Retain growth-technology candidates
+\State Sort retained candidates by descending selection score
+\State $\mathcal{A}_t \gets$ first 13 ranked candidates
+\State Construct valid valuation methods for each $i\in\mathcal{A}_t$
+\State $\mathcal{R}_t \gets \emptyset$
+
+\For{each candidate $i$ among the first 10 ranked names}
+    \If{$|\mathcal{M}_{i,t}|\geq 2$}
+        \State Compute $Spread_{i,t}$
+        \State $B_{i,t}\gets
+        \sum_{m\in\mathcal{M}_{i,t}}
+        \mathbf{1}
+        \left\{
+        \widehat{V}_{i,t}^{m,M}<0.70P_{i,t}
+        \right\}$
+        \If{$Spread_{i,t}\leq 3.0$ \textbf{and} $B_{i,t}\geq 2$}
+            \State $\mathcal{R}_t\gets\mathcal{R}_t\cup\{i\}$
+        \EndIf
+    \EndIf
+
+    \If{$|\mathcal{R}_t|=3$}
+        \State \textbf{break}
+    \EndIf
+\EndFor
+
+\State $\mathcal{C}_t^{V}
+\gets
+\mathcal{C}_t\setminus\mathcal{R}_t$
+\State \Return $\mathcal{C}_t^{V}$
+\end{algorithmic}
+\end{algorithm}
+
+The downstream portfolio constructor applies its original ranking and
+weighting rules to the filtered candidate sequence.
+Consequently, the proposed module changes only candidate eligibility;
+it does not retrain the selection model or independently optimize
+portfolio weights.
+This separation enables the evaluation to attribute differences
+between the baseline and valuation-filtered portfolios to the marginal
+effect of the valuation module.
+
+
+% 5. Performance Analysis
+
+
+\section{Performance Analysis}
+\label{sec:analysis}
+
+\subsection{Point-in-Time Causality}
+
+A valid historical valuation must use only information that would have
+been observable when the portfolio decision was formed.
+Let $a_{i,q}$ denote the availability date of accounting observation
+$q$ for stock $i$.
+The observation can be used at decision date $t$ only if
+
+\begin{equation}
+a_{i,q}\leq t.
+\label{eq:availability_condition}
+\end{equation}
+
+The implementation determines $a_{i,q}$ using the accepted date when it
+is available, the filing date otherwise, and the fiscal date plus 60
+days as a final fallback.
+For a given decision date, the admissible accounting history is
+
+\begin{equation}
+\mathcal{A}_{i,t}
+=
+\left\{
+q:a_{i,q}\leq t
+\right\}.
+\label{eq:available_accounting}
+\end{equation}
+
+All trailing accounting measures are constructed from
+$\mathcal{A}_{i,t}$.
+Similarly, the historical price associated with filing $q$ is
+
+\begin{equation}
+P_{i,q}^{*}
+=
+P_{i,s^{*}},
+\qquad
+s^{*}
+=
+\max\{s:s\leq a_{i,q}\}.
+\label{eq:historical_price_alignment}
+\end{equation}
+
+Therefore, a valuation estimate produced at date $t$ is a deterministic
+function of the point-in-time information set:
+
+\begin{equation}
+\widehat{V}_{i,t}^{m}
+=
+f_m(\mathcal{F}_{t}),
+\qquad
+m\in\{PE,EV,DCF\}.
+\label{eq:valuation_measurability}
+\end{equation}
+
+Consequently,
+
+\begin{equation}
+\widehat{V}_{i,t}^{m}
+\in\mathcal{F}_{t},
+\label{eq:valuation_causal}
+\end{equation}
+
+provided that every underlying data interface enforces the same
+availability restriction.
+The one-period separation between portfolio decision and next-open
+execution further prevents the strategy from trading at a price
+observed before the signal was formed.
+
+This construction substantially reduces look-ahead risk, but it does
+not prove that every historical data field perfectly reproduces its
+original public-release timestamp.
+In particular, the 60-day fallback is an approximation used when both
+accepted and filing dates are unavailable.
+The empirical findings should therefore be interpreted as conditional
+on the accuracy of the supplied point-in-time data interface.
+
+
+\subsection{Agreement-Based Stability}
+
+A single valuation method can produce a rejection because of temporary
+earnings weakness, an unsuitable peer group, or unstable long-horizon
+DCF assumptions.
+The proposed rule requires agreement between at least two methods.
+
+Let
+
+\begin{equation}
+b_{i,t}^{m}
+=
+\mathbf{1}
+\left\{
+\widehat{V}_{i,t}^{m,M}
+<
+0.70P_{i,t}
+\right\}
+\label{eq:method_vote}
+\end{equation}
+
+denote the overvaluation vote produced by method $m$.
+The total number of negative votes is
+
+\begin{equation}
+B_{i,t}
+=
+\sum_{m\in\mathcal{M}_{i,t}}
+b_{i,t}^{m}.
+\label{eq:negative_votes}
+\end{equation}
+
+Ignoring the spread condition temporarily, the candidate is rejected
+only when
+
+\begin{equation}
+B_{i,t}\geq 2.
+\label{eq:two_vote_condition}
+\end{equation}
+
+Suppose each valid method independently generates a false rejection
+with probability $p$ and all three methods are available.
+The probability that the two-out-of-three voting rule produces a false
+rejection is
+
+\begin{equation}
+P_{\mathrm{false}}
+=
+3p^{2}(1-p)+p^{3}
+=
+3p^{2}-2p^{3}.
+\label{eq:false_rejection_probability}
+\end{equation}
+
+For $0<p<0.5$, this probability is lower than the error probability
+$p$ of an individual method.
+This result illustrates the potential benefit of agreement-based
+screening.
+
+However, independence is unlikely to hold exactly because all three
+methods use related accounting information.
+Equation~\eqref{eq:false_rejection_probability} should therefore be
+interpreted as an analytical benchmark rather than an empirical error
+bound.
+The additional spread constraint
+
+\begin{equation}
+Spread_{i,t}\leq 3.0
+\label{eq:analysis_spread}
+\end{equation}
+
+reduces the influence of cases in which two classifications agree but
+their central value estimates differ substantially.
+
+
+\subsection{Missing Data}
+
+The filter evaluates a stock only when at least two valuation methods
+produce valid estimates.
+Otherwise, the stock remains eligible.
+This rule prevents missing data from being treated as evidence of
+overvaluation, but it may retain an expensive stock when its accounting
+inputs are incomplete.
+
+Coverage varies across methods.
+Peer P/E requires four quarterly earnings observations and at least
+three sector peers.
+Historical EV/EBITDA requires eight fundamental observations and five
+valid multiples.
+The DCF method requires valid net debt and other accepted inputs.
+Coverage may therefore differ across stocks, sectors, and periods.
+
+
+\subsection{Rank Information Coefficient}
+
+We use the value-to-price ratio as the valuation signal.
+Its rank information coefficient is
+
+\begin{equation}
+IC_t
+=
+\operatorname{Corr}_{S}
+\left(
+x_{i,t},
+r_{i,t\rightarrow t+h}
+\right),
+\label{eq:rank_ic}
+\end{equation}
+
+where $x_{i,t}$ is estimated mispricing and
+$\operatorname{Corr}_{S}$ denotes Spearman correlation.
+A positive value indicates that stocks with higher estimated value tend
+to earn higher later returns.
+Because the filter targets only extreme cases, a weak rank IC does not
+necessarily rule out a risk-control benefit.
+
+
+\subsection{Computational Complexity}
+
+Let $U_t$ be the number of eligible stocks, let $C=13$ be the number
+of candidates sent to valuation, and let $H$ be the number of
+historical observations per candidate.
+Building the peer universe requires $\mathcal{O}(U_t)$ operations,
+while processing valuation histories requires $\mathcal{O}(CH)$.
+The total cost per rebalance is therefore
+
+\begin{equation}
+\mathcal{O}(U_t+CH).
+\label{eq:overall_complexity}
+\end{equation}
+
+Since $C$ is fixed and small, the main cost comes from data retrieval
+and peer construction.
+
+
+\subsection{Turnover}
+
+The filter removes no more than three original Top-10 candidates:
+
+\begin{equation}
+|\mathcal{R}_{t}|\leq 3.
+\label{eq:removal_bound}
+\end{equation}
+
+This constraint limits direct substitutions but does not guarantee low
+turnover, since replacement can also change the weights of retained
+stocks.
+The empirical analysis therefore reports annual turnover and trade
+count together with return and risk measures.
+
+
+% 6. Performance Evaluations
+
+
+\section{Performance Evaluations}
+\label{sec:evaluation}
+
+\subsection{Experimental Setup}
+
+The empirical evaluation uses the course-provided Assignment 2 data
+bundle and portfolio infrastructure.
+The relevant inputs include point-in-time fundamental records,
+historical index membership, daily equity prices, sector
+classifications, interest-rate data, and monthly machine-learning
+selection scores.
+The experiments were conducted in Python 3.11 using NumPy and pandas,
+together with the course portfolio, valuation, and backtesting modules.
+
+The sample is divided chronologically into three non-overlapping
+periods:
+
+\begin{itemize}
+    \item \textbf{Development:} January 3, 2017 to
+    December 31, 2021;
+    \item \textbf{Validation:} January 3, 2022 to
+    December 29, 2023;
+    \item \textbf{Test:} January 2, 2024 to
+    October 9, 2026.
+\end{itemize}
+
+The development period was used to construct and inspect the valuation
+logic, while the validation period was used to assess whether the
+design generalized beyond the initial sample.
+The held-out test period was evaluated only after the final
+configuration had been frozen.
+The submitted test ledger records one valuation evaluation and one
+portfolio-ablation run, both produced from Git commit
+\texttt{e24e447c}, with no uncommitted changes to the student valuation
+module.
+
+Portfolio decisions are formed using information available at the
+previous market close and executed at the next market open.
+The portfolio is rebalanced on the first trading session of each week.
+Execution is restricted to whole shares, long-only positions, no
+leverage, and a maximum invested exposure of $95\%$.
+The backtest charges a proportional transaction cost of six basis
+points per trade.
+
+
+\subsection{Compared Strategies}
+
+The evaluation isolates the marginal contribution of valuation through
+an ablation design.
+The compared strategies are:
+
+\begin{enumerate}
+    \item \textbf{Selection-only baseline (A):}
+    the course machine-learning ranking and portfolio construction
+    process without valuation screening;
+
+    \item \textbf{Selection with valuation (B):}
+    the same portfolio process after applying the proposed
+    multi-method valuation filter;
+
+    \item \textbf{Full-exposure timing control (C):}
+    the selection-only strategy with timing exposure fixed at one;
+
+    \item \textbf{Valuation with full-exposure timing (D):}
+    the valuation-filtered strategy with timing exposure fixed at one;
+
+    \item \textbf{Market benchmarks:}
+    buy-and-hold SPY and QQQ over the same aligned dates.
+\end{enumerate}
+
+In the submitted configuration, the timing exposure is always equal to
+one.
+Consequently, strategies A and C are identical, while strategies B and
+D are identical.
+The economically relevant comparison is therefore between the
+selection-only baseline and the valuation-filtered portfolio.
+
+An oracle strategy is not reported because constructing one from future
+returns would violate the point-in-time design and would not represent
+an implementable benchmark.
+SPY and QQQ provide broad-market and technology-oriented references,
+respectively, but the main causal comparison remains the A--B ablation,
+since both portfolios use the same data, ranking model, timing policy,
+execution assumptions, and transaction-cost model.
+
+
+\subsection{Performance Metrics}
+
+We assess each strategy from two perspectives: investment performance
+and trading cost.
+The performance measures are total return, annual return, volatility,
+Sharpe ratio, maximum drawdown, and Calmar ratio.
+Together, these measures describe return, risk, and downside exposure.
+
+The cost measures are the number of trades, annual turnover, and the
+average number of stocks removed each week.
+These measures show whether an improvement in portfolio performance
+requires substantially more trading.
+Both perspectives are important because a filter may reduce risk while
+also increasing turnover and transaction costs.
+The Sharpe ratio is calculated from the portfolio's periodic returns
+using the backtester's common metric implementation.
+
+Implementation metrics include the number of executed trades, annual
+turnover, and the average number of securities removed by the valuation
+filter each week.
+Reporting these two metric categories separately is necessary because
+a valuation filter may improve downside risk while simultaneously
+increasing replacement activity and trading costs.
+
+
+\subsection{Portfolio Results}
+
+Table~\ref{tab:portfolio_results} reports the selection-only and
+valuation-filtered results across all three sample periods.
+
+\begin{table*}[t]
+\centering
+\caption{
+Portfolio performance before and after valuation screening.
+Returns, volatility, and maximum drawdown are expressed as percentages.
+Turnover is annualized.
+}
+\label{tab:portfolio_results}
+\small
+\resizebox{\textwidth}{!}{
+\begin{tabular}{llrrrrrrrrr}
+\toprule
+Period &
+Strategy &
+Total Return &
+CAGR &
+Volatility &
+Sharpe &
+Max DD &
+Calmar &
+Trades &
+Turnover &
+Removed/Week \\
+\midrule
+
+Development &
+Selection only &
+226.02 &
+26.71 &
+28.26 &
+0.980 &
+-32.99 &
+0.810 &
+1092 &
+10.48 &
+-- \\
+
+Development &
+With valuation &
+211.54 &
+25.56 &
+27.90 &
+0.956 &
+-34.01 &
+0.752 &
+1155 &
+11.82 &
+1.20 \\
+
+\midrule
+
+Validation &
+Selection only &
+-6.24 &
+-3.20 &
+28.44 &
+0.028 &
+-42.52 &
+-0.075 &
+303 &
+9.71 &
+-- \\
+
+Validation &
+With valuation &
+-5.51 &
+-2.82 &
+27.74 &
+0.035 &
+-41.00 &
+-0.069 &
+358 &
+11.13 &
+1.40 \\
+
+\midrule
+
+Test &
+Selection only &
+167.33 &
+42.84 &
+31.14 &
+1.301 &
+-30.53 &
+1.403 &
+704 &
+12.88 &
+-- \\
+
+Test &
+With valuation &
+170.71 &
+43.49 &
+29.44 &
+1.374 &
+-28.08 &
+1.549 &
+798 &
+14.79 &
+2.40 \\
+
+\bottomrule
+\end{tabular}
+}
+\end{table*}
+
+The development-period evidence is unfavorable to the valuation filter.
+Total return declines from $226.02\%$ to $211.54\%$, while CAGR falls
+from $26.71\%$ to $25.56\%$.
+Although annualized volatility decreases slightly, from $28.26\%$ to
+$27.90\%$, Sharpe ratio declines from $0.980$ to $0.956$ and maximum
+drawdown deteriorates from $-32.99\%$ to $-34.01\%$.
+The filter therefore does not add value in the development period.
+
+During validation, both strategies experience negative cumulative and
+annualized returns.
+The valuation filter produces a modest improvement: total return rises
+from $-6.24\%$ to $-5.51\%$, volatility falls from $28.44\%$ to
+$27.74\%$, and maximum drawdown improves from $-42.52\%$ to
+$-41.00\%$.
+However, the Sharpe-ratio change from $0.028$ to $0.035$ is
+economically small and does not constitute strong evidence of a stable
+valuation effect.
+
+The strongest improvement occurs in the held-out test period.
+The valuation-filtered portfolio raises total return from $167.33\%$
+to $170.71\%$ and CAGR from $42.84\%$ to $43.49\%$.
+More importantly, annualized volatility decreases from $31.14\%$ to
+$29.44\%$, while maximum drawdown improves from $-30.53\%$ to
+$-28.08\%$.
+Together, these changes increase the Sharpe ratio from $1.301$ to
+$1.374$ and the Calmar ratio from $1.403$ to $1.549$.
+
+The test-period result is consistent with the interpretation of
+valuation as a risk screen.
+The principal benefit does not come from a large increase in raw
+return; it comes from the combination of slightly higher return, lower
+volatility, and a less severe maximum drawdown.
+Nevertheless, because the effect is not consistently observed in the
+development and validation periods, the result should not be described
+as evidence of universal outperformance.
+Relative to the baseline, the test portfolio gains $0.073$ in Sharpe
+ratio, reduces volatility by $1.70$ percentage points, and improves
+maximum drawdown by $2.45$ percentage points.
+Annual turnover, however, increases by $1.91$.
+
+\subsection{Market-Benchmark Comparison}
+
+Table~\ref{tab:benchmark_results} reports the SPY and QQQ references
+stored with the ablation outputs.
+
+\begin{table}[t]
+\centering
+\caption{Market benchmark performance by sample period.}
+\label{tab:benchmark_results}
+\small
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{llrr}
+\toprule
+Period &
+Benchmark &
+Total Return (\%) &
+Sharpe \\
+\midrule
+
+Development & SPY & 130.39 & 0.982 \\
+Development & QQQ & 245.56 & 1.225 \\
+
+\midrule
+
+Validation & SPY & 2.65 & 0.165 \\
+Validation & QQQ & 3.42 & 0.195 \\
+
+\midrule
+
+Test & SPY & 70.12 & 1.320 \\
+Test & QQQ & 89.31 & 1.218 \\
+
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+In the development period, the valuation-filtered portfolio earns a
+higher total return than SPY but a slightly lower Sharpe ratio, and it
+underperforms QQQ on both total return and Sharpe ratio.
+During validation, both active portfolios underperform the positive
+returns and Sharpe ratios of SPY and QQQ.
+In the test period, the valuation-filtered portfolio earns a higher
+total return than both benchmarks and produces a Sharpe ratio of
+$1.374$, compared with $1.320$ for SPY and $1.218$ for QQQ.
+
+These benchmark comparisons provide economic context but should not be
+interpreted as clean estimates of the valuation module's contribution.
+The active portfolio differs from SPY and QQQ in universe, weighting,
+concentration, and turnover.
+The A--B ablation provides the more controlled comparison because it
+changes only the valuation-screening component.
+
+
+\subsection{Trading Cost}
+
+The filter increases trading in every period.
+In testing, annual turnover rises from $12.88$ to $14.79$, while the
+number of trades increases from $704$ to $798$.
+The filter removes an average of $2.40$ stocks per week, close to the
+maximum of three.
+
+Reported returns already include the six-basis-point cost assumption.
+However, the backtest does not fully capture bid--ask spreads, market
+impact, taxes, or operating costs.
+The test improvement must therefore be considered together with the
+higher turnover.
+
+
+\subsection{Robustness and Limitations}
+
+Rank IC is negative in development and validation and only modestly
+positive in testing.
+The valuation measure therefore does not provide stable return-ranking
+ability.
+This does not rule out a risk-screening benefit because the filter
+targets only extreme cases rather than ranking the full cross-section.
+
+The chronological split offers a basic test across different market
+conditions.
+The results are mixed rather than uniformly favorable.
+Performance declines in development, improves slightly in validation,
+and improves more clearly in testing.
+The benefit may therefore depend on the market regime.
+
+Several limitations remain.
+The three methods use related accounting inputs and may fail together.
+Historical membership and release dates may not perfectly reproduce
+the information available to investors.
+The DCF model also depends on fixed assumptions for the risk premium,
+debt spread, terminal growth, and working-capital change.
+In addition, the experiment does not report confidence intervals for
+changes in Sharpe ratio or maximum drawdown.
+The test period is only one historical sample, so its improvement may
+not persist in other periods.
+
+
+% 7. Conclusion
+
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+In this paper, we have developed a point-in-time valuation filter for
+machine-learning stock selection.
+The filter combines sector peer P/E, historical EV/EBITDA, and
+per-share DCF estimates.
+A stock is removed only when at least two valid methods classify it as
+overvalued and their estimates satisfy the spread limit.
+This design reduces reliance on one method and avoids treating missing
+data as negative evidence.
+
+The evidence is mixed.
+In development, the filter lowers Sharpe ratio from $0.980$ to $0.956$.
+Validation shows only a small improvement.
+In testing, Sharpe ratio rises from $1.301$ to $1.374$, volatility falls
+from $31.14\%$ to $29.44\%$, and maximum drawdown improves from
+$-30.53\%$ to $-28.08\%$.
+However, annual turnover rises from $12.88$ to $14.79$, and rank IC is
+not stable across periods.
+The filter should therefore be viewed as an experimental risk screen,
+not as a proven source of excess return.
+
+Future work should use more precise release dates and test the method
+across more sectors and market regimes.
+It could also allow DCF assumptions and valuation thresholds to respond
+to data quality and market conditions.
+Formal confidence intervals would help determine whether the observed
+changes in risk and return are statistically reliable.
+
+
+% References
+
+
+\clearpage
+\onecolumn
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+
+\end{document}
