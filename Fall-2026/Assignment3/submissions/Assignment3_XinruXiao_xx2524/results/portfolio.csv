@@ -1,0 +1,41 @@
+period,model,run,start,end,total_return_pct,cagr_pct,volatility_pct,sharpe,max_drawdown_pct,calmar,trades,turnover_per_year,SPY_total_return_pct,SPY_sharpe,QQQ_total_return_pct,QQQ_sharpe,avg_removed_per_week,max_abs_control_nav_diff_usd,avg_exposure,benchmark,cost_basis
+dev,courseA,dev_monthly_scores_A_selection,2017-01-03,2021-12-31,226.02,26.71,28.26,0.98,-32.99,0.81,1092.0,10.48,130.39,0.982,245.56,1.225,,,,,
+dev,courseB,dev_monthly_scores_B_valuation,2017-01-03,2021-12-31,205.84,25.1,28.37,0.932,-34.39,0.73,1234.0,12.47,130.39,0.982,245.56,1.225,3.2,,,,
+dev,v2A,dev_scores_v2_selection,2017-01-03,2021-12-31,187.92,23.59,26.53,0.932,-34.57,0.682,1070.0,10.03,130.39,0.982,245.56,1.225,,,,,
+dev,v2B,dev_scores_v2_valuation,2017-01-03,2021-12-31,165.32,21.59,26.33,0.875,-35.31,0.611,1164.0,10.87,130.39,0.982,245.56,1.225,3.2,,,,
+dev,replayA,dev_selection,2017-01-03,2021-12-31,226.02,26.71,28.26,0.98,-32.99,0.81,1092.0,10.48,130.39,0.982,245.56,1.225,,1.1641532182693481e-10,,,
+dev,hindsightAB,dev_monthly_scores_A_selection,2017-01-03,2021-12-31,226.02,26.71,28.26,0.98,-32.99,0.81,1092.0,10.48,130.39,0.982,245.56,1.225,,,,,
+dev,sma200,dev_timing_sma200,2017-01-03,2021-12-31,120.52,17.17,22.4,0.82,-39.17,0.438,948.0,10.84,130.39,0.982,245.56,1.225,,,0.893,,
+dev,engine,dev_timing_engine,2017-01-03,2021-12-31,127.75,17.93,19.74,0.934,-20.9,0.858,1344.0,10.23,130.39,0.982,245.56,1.225,,,0.829,,
+dev,SPY,,2017-01-03,2021-12-31,130.39,18.2,18.86,0.982,-33.72,0.54,,,,,,,,,,SPY,"passive adjusted-price reference, no simulated transaction costs; turnover not defined by course"
+dev,QQQ,,2017-01-03,2021-12-31,245.56,28.2,22.34,1.225,-28.56,0.987,,,,,,,,,,QQQ,"passive adjusted-price reference, no simulated transaction costs; turnover not defined by course"
+val,courseA,val_monthly_scores_A_selection,2022-01-03,2023-12-29,-5.84,-2.99,28.46,0.035,-42.52,-0.07,304.0,9.71,2.65,0.165,3.42,0.195,,,,,
+val,courseB,val_monthly_scores_B_valuation,2022-01-03,2023-12-29,-5.49,-2.81,28.03,0.038,-41.99,-0.067,316.0,10.05,2.65,0.165,3.42,0.195,1.9,,,,
+val,v2A,val_scores_v2_selection,2022-01-03,2023-12-29,11.85,5.81,27.68,0.342,-37.8,0.154,322.0,10.05,2.65,0.165,3.42,0.195,,,,,
+val,v2B,val_scores_v2_valuation,2022-01-03,2023-12-29,10.28,5.06,27.93,0.316,-38.78,0.13,344.0,10.59,2.65,0.165,3.42,0.195,1.9,,,,
+val,replayA,val_selection,2022-01-03,2023-12-29,-6.24,-3.2,28.44,0.028,-42.52,-0.075,303.0,9.71,2.65,0.165,3.42,0.195,,401.1687079999974,,,
+val,hindsightAB,val_monthly_scores_B_valuation,2022-01-03,2023-12-29,-5.49,-2.81,28.03,0.038,-41.99,-0.067,316.0,10.05,2.65,0.165,3.42,0.195,1.9,,,,
+val,sma200,val_timing_sma200,2022-01-03,2023-12-29,6.57,3.26,24.59,0.253,-35.66,0.091,352.0,11.7,2.65,0.165,3.42,0.195,,,0.875,,
+val,engine,val_timing_engine,2022-01-03,2023-12-29,3.79,1.89,18.24,0.194,-27.7,0.068,403.0,7.88,2.65,0.165,3.42,0.195,,,0.633,,
+val,SPY,,2022-01-03,2023-12-29,2.65,1.33,19.53,0.165,-24.5,0.054,,,,,,,,,,SPY,"passive adjusted-price reference, no simulated transaction costs; turnover not defined by course"
+val,QQQ,,2022-01-03,2023-12-29,3.42,1.71,26.14,0.195,-34.83,0.049,,,,,,,,,,QQQ,"passive adjusted-price reference, no simulated transaction costs; turnover not defined by course"
+test,courseA,test_monthly_scores_A_selection,2024-01-02,2026-10-09,167.33,42.84,31.14,1.301,-30.53,1.403,704.0,12.88,70.12,1.32,89.31,1.218,,,,,
+test,courseB,test_monthly_scores_B_valuation,2024-01-02,2026-10-09,188.36,46.81,30.88,1.399,-29.58,1.582,771.0,14.09,70.12,1.32,89.31,1.218,6.0,,,,
+test,v2A,test_scores_v2_A_selection,2024-01-02,2026-10-09,209.36,50.6,35.29,1.337,-34.66,1.46,675.0,10.38,70.12,1.32,89.31,1.218,,,,,
+test,v2B,test_scores_v2_B_valuation,2024-01-02,2026-10-09,200.33,49.0,34.94,1.316,-34.4,1.424,751.0,12.03,70.12,1.32,89.31,1.218,6.0,,,,
+test,replayA,test_selection,2024-01-02,2026-10-09,167.33,42.84,31.14,1.301,-30.53,1.403,704.0,12.88,70.12,1.32,89.31,1.218,,1.1641532182693481e-10,,,
+test,hindsightAB,test_monthly_scores_B_valuation,2024-01-02,2026-10-09,188.36,46.81,30.88,1.399,-29.58,1.582,771.0,14.09,70.12,1.32,89.31,1.218,6.0,,,,
+test,sma200,test_timing_sma200,2024-01-02,2026-10-09,167.33,42.84,31.14,1.301,-30.53,1.403,704.0,12.88,70.12,1.32,89.31,1.218,,,1.0,,
+test,engine,test_timing_engine,2024-01-02,2026-10-09,113.61,31.68,27.33,1.144,-27.44,1.154,818.0,12.49,70.12,1.32,89.31,1.218,,,0.884,,
+test,SPY,,2024-01-02,2026-10-09,70.12,21.25,15.5,1.32,-18.76,1.133,,,,,,,,,,SPY,"passive adjusted-price reference, no simulated transaction costs; turnover not defined by course"
+test,QQQ,,2024-01-02,2026-10-09,89.31,26.04,20.78,1.218,-22.77,1.144,,,,,,,,,,QQQ,"passive adjusted-price reference, no simulated transaction costs; turnover not defined by course"
+forward,courseA,forward_monthly_scores_A_selection,2026-10-12,2026-11-06,-29.63,-99.05,67.65,-6.492,-31.06,-3.189,26.0,22.91,-5.5,-3.563,-12.06,-4.999,,,,,
+forward,courseB,forward_monthly_scores_B_valuation,2026-10-12,2026-11-06,-29.45,-99.02,67.38,-6.471,-30.89,-3.206,28.0,24.48,-5.5,-3.563,-12.06,-4.999,4.5,,,,
+forward,v2A,forward_scores_v2_A_selection,2026-10-12,2026-11-06,-20.64,-95.34,48.93,-5.989,-22.16,-4.302,26.0,18.39,-5.5,-3.563,-12.06,-4.999,,,,,
+forward,v2B,forward_scores_v2_B_valuation,2026-10-12,2026-11-06,-20.51,-95.24,49.47,-5.877,-22.07,-4.316,27.0,19.95,-5.5,-3.563,-12.06,-4.999,4.5,,,,
+forward,replayA,forward_selection,2026-10-12,2026-11-06,-29.63,-99.05,67.65,-6.492,-31.06,-3.189,26.0,22.91,-5.5,-3.563,-12.06,-4.999,,1.4551915228366852e-11,,,
+forward,hindsightAB,forward_monthly_scores_B_valuation,2026-10-12,2026-11-06,-29.45,-99.02,67.38,-6.471,-30.89,-3.206,28.0,24.48,-5.5,-3.563,-12.06,-4.999,4.5,,,,
+forward,sma200,forward_timing_sma200,2026-10-12,2026-11-06,-29.63,-99.05,67.65,-6.492,-31.06,-3.189,26.0,22.91,-5.5,-3.563,-12.06,-4.999,,,1.0,,
+forward,engine,forward_timing_engine,2026-10-12,2026-11-06,-29.26,-98.99,66.85,-6.477,-30.69,-3.225,26.0,22.7,-5.5,-3.563,-12.06,-4.999,,,0.992,,
+forward,SPY,,2026-10-12,2026-11-06,-5.5,-52.79,20.47,-3.563,-5.8,-9.108,,,,,,,,,,SPY,"passive adjusted-price reference, no simulated transaction costs; turnover not defined by course"
+forward,QQQ,,2026-10-12,2026-11-06,-12.06,-81.8,32.92,-4.999,-13.27,-6.165,,,,,,,,,,QQQ,"passive adjusted-price reference, no simulated transaction costs; turnover not defined by course"

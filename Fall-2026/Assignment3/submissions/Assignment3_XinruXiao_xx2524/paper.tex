@@ -1,0 +1,220 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,graphicx,booktabs,cite}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\U}{\mathcal{U}}
+\title{Overvaluation Screens in Growth Portfolios:\\Evidence from Two Rankings and Executed Trades}
+\author{\IEEEauthorblockN{Xinru Xiao}\IEEEauthorblockA{Columbia University\\STAT GR5398 \quad UNI: xx2524}}
+\begin{document}
+\maketitle
+\begin{abstract}
+An investor who excludes an expensive growth stock also takes a position in whatever replaces it.
+Financial disclosures arrive unevenly, valuation methods disagree, and a rejected candidate may never have entered the portfolio.
+In this paper, we propose a novel scheme that does two things jointly: it screens a ranked growth universe for agreement on overvaluation and measures the incremental return through executed positions.
+The design holds selection and execution fixed within each comparison and replays the same screen under a second ranking.
+First, three valuation methods produce an exclusion only when at least two are available and the price exceeds every available upper estimate.
+Secondly, the screen raises cumulative test return by 21.03 percentage points under the course ranking but lowers it by 9.03 points under a retrained ranking.
+Thirdly, security-level accounting reconciles these differences, while paired block intervals for the mean daily return difference include zero under both rankings.
+\end{abstract}
+\begin{IEEEkeywords}equity valuation, portfolio attribution, growth stocks, backtesting, transaction costs\end{IEEEkeywords}
+
+\section{Introduction}
+A portfolio manager can have a defensible reason to avoid a richly valued firm and still reduce portfolio wealth by excluding it. A weekly growth mandate offers concrete examples. A candidate with a high price may sit below the purchase cutoff, a current holding may be sold and replaced, or a change in the selected set may alter the weights of stocks that remain. These cases have different implications for capital and trading costs. The decision is especially difficult when firms are investing heavily, when usable financial histories differ across names, and when mark-to-model estimates imply a much longer horizon than the portfolio's next rebalance.
+
+A valuation study can assess the fit of a multiple to market prices without identifying the stock that would receive the displaced capital. A portfolio study can record a higher terminal wealth without establishing whether the filter ranked future winners or simply altered exposure to a few large contributors. Both omissions matter in practice. A manager needs an auditable reason for each intervention and an estimate of its effect under the actual selection and execution rules.
+
+The basic idea is to give the valuation module a narrow contract. It receives the candidates ordered by an existing selector and may remove a name. Surviving candidates retain their scores. Two otherwise identical books then convert the original and filtered lists into holdings. Their journals record cash flows in the same units as their marked positions, allowing the return difference to be decomposed even when several stocks enter or leave on the same day. Applying this comparison to a second ranking changes the opportunity set facing the screen.
+
+In this paper, we propose a novel valuation-screening scheme that couples an agreement rule to paired portfolio accounting. Its principal advantage is that each change in realized wealth can be traced to a security position or a trading charge. First, we formalize a dated, three-method exclusion rule with an explicit abstention decision. Secondly, we compare its portfolio effect across rankings, historical periods, market indexes and two exposure policies. Thirdly, we reconcile the observed test effects to executed trades and examine uncertainty under serial dependence.
+
+Section~\ref{sec:related} positions the study in the valuation and trading-systems literatures. Section~\ref{sec:model} defines the estimands and execution constraints. Sections~\ref{sec:solution} and~\ref{sec:analysis} describe the screen, accounting identity and statistical analysis. Section~\ref{sec:eval} presents the experiments and Section~\ref{sec:conclusion} discusses practical implications.
+
+\section{Related Works}\label{sec:related}
+Two strands of work motivate the design. Fundamental valuation studies ask what accounting information reveals about prices and expectations. Modular trading systems specify how signals pass through allocation and execution. A screen applied after growth selection sits at the intersection: it uses the former to make a decision and the latter to determine what the decision costs.
+
+Liu, Nissim and Thomas compare how accurately valuation multiples reproduce market prices, with forward earnings performing particularly well in their sample~\cite{liu2002}. Their sample restrictions and use of forward estimates matter for a historical replay with uneven reporting coverage. Piotroski and So relate the returns of value and glamour firms to discrepancies between fundamentals and embedded expectations~\cite{piotroski2012}. Their results motivate examining information inside a growth universe. Neither empirical target directly measures the incremental wealth generated by disqualifying a name in a concentrated, pre-ranked portfolio.
+
+FinRobot organizes financial analysis around specialized agents and financial tools~\cite{finrobot}. FinRL-X connects strategy components to a common portfolio-weight interface and evaluates the consequences of execution conventions~\cite{finrlx}. Here, a deterministic course implementation supplies the DCF calculation; the screen itself makes no language-model calls. Following the modular approach, its input, output and downstream execution can each be inspected. The course backtester provides a historical open-price simulation. Broker connectivity, fill uncertainty and live deployment remain outside this experiment.
+
+\section{System Model and Problem Formulation}\label{sec:model}
+\subsection{Notation and decision times}
+Table~\ref{tab:symbol} distinguishes a weekly decision from a subsequent trading session. Dated input queries and future outcome labels occupy separate roles: the former determine whether a company qualifies for exclusion, while the latter are attached after the decision to evaluate the signal.
+\begin{table}[t]\centering\caption{Objects observed or constructed during the replay.}\label{tab:symbol}
+\begin{tabular}{ll}\toprule
+Symbol & Meaning\\\midrule
+$t,d,i$ & Decision date, session and security\\
+$\F_t,\U_t,N_t$ & Available information, candidate set, its size\\
+$s_{it},P_{it}$ & Selection rank score, decision-date close\\
+$\mathcal M_{it}$ & Set of valid valuation methods\\
+$(l_{im},v_{im},u_{im})$ & Lower, central and upper estimates at $t$\\
+$w^g_t,q^g_{id}$ & Target weights and filled shares in book $g$\\
+$V^g_d,r^g_d$ & Closing equity and close-to-close return\\
+$h,H$ & Forward horizon and final sample session\\
+\bottomrule\end{tabular}
+\end{table}
+
+\subsection{System and execution model}
+At decision time $t$, the selector supplies monthly scores and bucket assignments. The filter considers the growth-technology bucket within the course S\&P 500 and Nasdaq-100 universe. A dated data view provides prices, membership, fundamentals and macro observations available by its cutoff. Historical multiple snapshots use a filing's acceptance date where available, then its filing date, and finally a lagged proxy for missing dates. Current revisions cannot be assumed to reconstruct every original filing vintage. A conservative fallback reduces some backdating risk at the price of lost or delayed observations.
+
+For each week, both books rank eligible securities and target up to ten names. A name needs a usable opening quote to trade. The target ranking is dated before execution; share conversion and the tradability check use the execution open. The backtester scales normalized stock weights by a 95\% budget and the policy's exposure multiplier. Orders are rounded down to whole shares and sells are processed before buys. A small adjustment to a continuing position can be skipped when its value falls below both \$1,000 and 3\% of equity. Newly purchased shares have a five-session restriction on partial trims. Full exits may still occur. These conventions can leave the realized book different from its target.
+
+\subsection{Signal model}
+Let $m$ index a method in $\mathcal M_{it}$. For a usable aggregate the model discount and forward label are
+\begin{equation}
+z_{it}=\frac{\mathrm{median}_{m}\,v_{im}}{P_{it}}-1,\qquad
+y^{(h)}_{it}=\frac{P_{i,t+h}}{P_{it}}-1 .
+\end{equation}
+The empirical label uses the course endpoint conventions for adjusted prices. A stricter diagnostic additionally requires an observed quote at the target endpoint. Each month, the information coefficient (IC) is the Spearman rank correlation between $z$ and $y^{(h)}$ among eligible observations with a mature outcome. We average the monthly coefficients with equal weight. Pooling all stock-months would give months with wider coverage more influence and mix differences within a month with changes across months.
+
+\subsection{Problem statement}
+For ranking $s$, designate the unfiltered book by $A$ and the screened book by $B$. The decision rule estimates an exclusion indicator measurable with respect to $\F_t$. The evaluation target is the realized incremental return over a common window,
+\begin{equation}
+D_s=100\left(\frac{V^B_H}{V^B_0}-\frac{V^A_H}{V^A_0}\right).
+\label{eq:diff}
+\end{equation}
+Subscript zero denotes the first observed close in that window. The companion statistical estimand is $\mu_s=\E[r^B_d-r^A_d]$ under the sampled return process. The first quantity captures compound wealth differences in percentage points; the second describes an average daily spread. Transaction costs enter both through the wealth series. Shares and cash are nonnegative, the filter may only remove candidates, and both books use the same execution policy. The course's 5\% and 15\% weights guide score redistribution before final normalization. They do not impose a hard bound on realized closing weights. The aim is to estimate the effect of a fixed rule; no optimization over test-period outcomes defines the rule.
+
+\section{Proposed Solution}\label{sec:solution}
+\subsection{Overview}
+Figure~\ref{fig:pipeline} shows the two paths. The unfiltered book provides the contemporaneous alternative for every screened date. For the proposed book the price must exceed the entire set of available upper estimates. In particular, an expensive price relative to the central DCF estimate alone is insufficient. When information is missing, the procedure preserves the selector's decision. This convention makes the universe for trading larger than the universe on which an IC can be reported.
+\begin{figure*}[t]\centering\includegraphics[width=.92\textwidth]{figures/pipeline.pdf}
+\caption{Paired replay of a common ranking. The branches use the same sizing function and execution conventions; each maintains its own cash, positions and fills.}\label{fig:pipeline}\end{figure*}
+
+\subsection{Constructing the valuation envelope}
+The discounted cash-flow component starts from revenue per share over four consecutive quarters. A second, adjacent four-quarter block provides the initial growth estimate, clipped between $-10\%$ and $30\%$. Growth fades linearly over ten forecast years to 2.5\%. Operating assumptions come from historical EBITDA margin, depreciation, capital expenditure and taxes. The module sets working-capital investment to zero, an assumption that matters for firms that must finance receivables or inventory as they grow. The discount rate uses a dated Treasury yield, an adjusted equity beta estimated from at least 52 weekly observations, a 5\% equity premium, a two-point debt spread and a book debt weight.
+
+For end-of-year discounting, horizon $J=10$, cost of capital $k$ and terminal growth $g$, the per-share valuation takes the form
+\begin{equation}
+v_D=\sum_{j=1}^{J}\frac{F_j}{(1+k)^j}
++\frac{F_{\rm ss}(1+g)}{(k-g)(1+k)^J}-b ,
+\label{eq:dcf}
+\end{equation}
+where $F_j$ is forecast free cash flow to the firm per share, $b$ is net debt per share, and $F_{\rm ss}$ is steady-state cash flow evaluated at last-year revenue. The course engine recalculates terminal maintenance investment using the lower of depreciation and capital-expenditure intensities as its anchor. Firms with unusually high current investment can therefore experience a change in capital intensity at the terminal boundary. The DCF range varies $k$ by one point in either direction and uses growth rates of 2.0, 2.5 and 3.0\%. A positive grid cell is a scenario calculation conditional on those inputs. The grid does not span uncertainty over margins or asset productivity.
+
+The second method constructs month-end EV/EBITDA multiples for the same firm using financial information released by each snapshot. At least 12 eligible observations in a 36-month window are required. Applying the historical quartiles and median to current trailing EBITDA, then subtracting net debt, yields an equity range and midpoint. The third method applies the quartiles and median trailing price/earnings ratio of eligible same-sector peers to the stock's current trailing earnings. The target is excluded from its peer set; at least five usable peers and positive target earnings are required. Both methods can be undefined. This asymmetry is economically important for young or loss-making firms.
+
+\subsection{Agreement, exclusion and portfolio construction}
+With $M=|\mathcal M_{it}|$, define $U=\max_m u_{im}$ and $S=\max_m v_{im}/\min_m v_{im}$ for valid, positive centers. The operative filter is
+\begin{equation}
+e_{it}=\mathbf{1}\{M\geq2,\ S\leq3,\ P_{it}>U\},
+\end{equation}
+with $e_{it}=0$ when coverage is insufficient. The factor of three is a tolerance for disagreement, not an estimated confidence level. Taking the largest individual upper bound makes the meaning of an intervention explicit: each available method allows an optimistic scenario and the price exceeds all of them.
+\begin{table}[t]\centering\caption{Weekly computational procedure for a given ranking.}\label{tab:procedure}
+\begin{tabular}{cp{.83\columnwidth}}\toprule
+Step & Operation\\\midrule
+1 & Construct the dated peer context and retrieve eligible fundamentals for each growth candidate.\\
+2 & Evaluate the three methods, preserve failures and calculate $e_{it}$ using valid estimates.\\
+3 & Remove flagged names for B, preserve remaining scores and build both target portfolios.\\
+4 & Apply each book's open-price sizing, cash limits and fees. Record signed fills and closing wealth.\\
+5 & After outcomes mature, measure rank IC and reconcile B minus A to the security ledger.\\\bottomrule
+\end{tabular}
+\end{table}
+
+Filtering can affect more than the marginal stock. Before clipping and redistribution, the sizing rule shifts each selected weight score by subtracting the minimum score and adding 0.01. It normalizes the shifted scores, redistributes weight against allocation guides and normalizes again. When a replacement changes the minimum score, weights on surviving stocks can move even if their order is unchanged. Table~\ref{tab:procedure} therefore retains both books' complete fills. Matching one excluded stock to a single replacement would miss some of the capital actually reallocated.
+
+\section{Performance Analysis}\label{sec:analysis}
+\subsection{Decision stability at the upper bound}
+An interval used for a trading decision has two roles. Its width changes how easily the price can exceed its upper bound. Its location determines which names approach that boundary. A high rate of subsequent prices falling inside an interval can arise simply because the interval is wide. For this reason, we report the width and maturity of the observations alongside coverage and IC.
+
+For a fixed valid method set with positive centers, write the decision in logarithms. Let $a=\log P-\max_m\log u_m$ and $b=\log 3-(\max_m\log v_m-\min_m\log v_m)$. Conditional on sufficient coverage, the screen fires when $a>0$ and $b\geq0$. Suppose the observed price is held fixed and each logged upper bound and center moves by at most $\epsilon$. The maximum of a finite vector changes by at most its largest coordinate perturbation. The same holds for its minimum. Consequently,
+\begin{equation}
+|\Delta a|\leq\epsilon,\qquad |\Delta b|\leq2\epsilon.
+\end{equation}
+If $a>\epsilon$ and $b>2\epsilon$, a flagged decision survives all such perturbations. If $a<-\epsilon$ or $b<-2\epsilon$, the decision remains inactive. A change in method validity, such as earnings crossing zero, falls outside this conditional bound. The result gives a concrete way to audit a marginal rejection: record the two distances at decision time and identify which assumption would have to move to reverse it.
+
+DCF sensitivity explains why proximity to a boundary matters for growth firms. Holding the steady-state cash flow fixed, the derivative of the undiscounted perpetuity $F_{\rm ss}(1+g)/(k-g)$ with respect to $k$ is $-F_{\rm ss}(1+g)/(k-g)^2$. A smaller discount-rate spread magnifies the effect of a given rate revision. This derivative isolates a single input; changing $g$ in the actual engine also changes terminal investment. The three-method rule can protect against an unusually low DCF when a peer range allows a higher price. Conversely, a high peer upper quartile can keep an expensive name in the portfolio even when its cash-flow estimate is low.
+
+\subsection{Accounting and statistical uncertainty}
+For book $g$ and security $i$, let $X_{id}^g$ be the signed dollar notional of fills on session $d$, $C^g_{id}$ their fee on absolute notional, and $M_{id}^g=q^g_{id}P_{id}$ the closing marked value. With no external cash flows or cash yield, the normalized net contribution of a name is
+\begin{equation}
+K_i^g=\frac{100}{V^g_0}\left[M^g_{iH}-M^g_{i0}
+-\sum_{d=1}^H(X^g_{id}+C^g_{id})\right].
+\label{eq:ledger}
+\end{equation}
+Summing across names cancels the position and trade terms against changes in cash; thus $\sum_i(K^B_i-K^A_i)=D_s$ up to rounding of the exported journal. First-day orders are already reflected in first-close equity and first-close holdings. Charging them again would double count their cost under the course return convention. Each book's own initial close is the denominator. A security held by both books can have an appreciable contribution because the books carry different quantities at different prices. The identity recovers that exposure without assigning a fictitious one-to-one replacement.
+
+For inference, form $d_j=r_j^B-r_j^A$ for each matched close-to-close session. Resampling the two wealth paths independently would destroy their common market shocks. We draw circular blocks of paired differences, concatenate them to the observed sample length and compute $252\bar d$ for each replicate. The 2.5th and 97.5th percentiles of 3,000 replicates give a descriptive interval. We report block lengths of 20 and 63 sessions to assess sensitivity to local dependence. This estimator presumes that blocks are reasonably representative within a window. Structural breaks, model selection and repeated observation of the test period limit its interpretation~\cite{white}. The intervals address an arithmetic mean; they cannot be applied directly to the compound spread in (\ref{eq:diff}).
+
+\section{Performance Evaluations}\label{sec:eval}
+\subsection{Experimental setup}
+The source is the STAT GR5398 course bundle and its precomputed monthly scores. The archived study separates development (January 2017--December 2021), validation (January 2022--December 2023), test (January 2, 2024--October 9, 2026) and a short forward replay (October 12--November 6, 2026). Each period starts a separate account with \$100,000. When the extended study began, the original test results had already been seen. All comparisons here are retrospective, including the short forward window. The second ranking uses 119 monthly retraining checkpoints and removes five valuation-multiple inputs from a preprocessing-revised selector. Differences between this ranking and the distributed scores can also reflect the training pipeline and library versions.
+
+The new baseline and attribution calculations ran on Apple Silicon with Python 3.13.9, pandas 2.3.3, NumPy 2.3.5 and PyArrow 21.0.0. The original retraining environment and package pins are recorded in the archived submission. To decouple the new work from retraining, the primary comparisons read the frozen A and B fills and wealth paths directly. The course run ledger recorded three test calls for the main study and twelve across the entire earlier project. This extension adds three test calls: two exposure baselines and one reproduction control. Ledger reconstruction and interval estimation read those saved outputs.
+
+\textbf{Compared algorithms.} The general reference is selection-only A, supplemented by SPY and QQQ adjusted-price series. The naive exposure rule holds the unfiltered strategy when SPY closes above its 200-session moving average and moves to cash otherwise, with the course fallback under insufficient history. The advanced course baseline scales A's equity budget using the six-factor risk engine: volatility, yield curve, credit spread, momentum, sector breadth and news. Historical news is neutral, and early credit-spread observations also use a neutral input. We use the engine as the assignment's advanced comparator without claiming contemporary market-wide leadership. The ideal reference chooses once, in hindsight for each full period, whichever of A and B generated greater terminal wealth. Its return is exactly $\max(R_A,R_B)$, an upper bound only on that two-policy, fixed-choice decision. It has no implementable decision-time signal. B is the proposed scheme. The ETF series carry no simulated trading charges, while the managed strategies pay one basis point of commission and five basis points of slippage on each side.
+
+\textbf{Performance metrics.} We report cumulative return, annualized compound growth, volatility, zero-risk-free-rate Sharpe, maximum drawdown and dual-sided annual turnover. The drawdown uses the worst closing equity decline relative to the running peak. Turnover is total absolute notional divided by mean book equity and years measured in 252-session units. Because it counts purchases and sales, its units are multiples of equity traded per year. Cash expense estimates multiply absolute executed notional by 0.0006. Coverage, interval width, monthly IC and changes in the actual holdings provide diagnostics beyond the wealth path.
+
+\begin{table*}[t]\centering
+\caption{Portfolio outcomes on distributed course scores. Returns, growth and drawdown are percentages. Turnover is annual two-sided notional divided by mean equity. The hindsight choice selects between A and B after each period. ETF references use adjusted prices.}\label{tab:main}
+\begin{tabular}{lrrrrrrrr}\toprule
+&\multicolumn{4}{c}{Cumulative return by period}&\multicolumn{4}{c}{Test-period risk and trading}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Policy & Dev & Validation & Test & Forward & CAGR & Sharpe & Drawdown & Turnover\\\midrule
+SPY &130.39&2.65&70.12&$-5.50$&21.25&1.320&$-18.76$& ---\\
+QQQ &245.56&3.42&89.31&$-12.06$&26.04&1.218&$-22.77$& ---\\
+Selection (A) &226.02&$-5.84$&167.33&$-29.63$&42.84&1.301&$-30.53$&12.88\\
+SPY moving average &120.52&6.57&167.33&$-29.63$&42.84&1.301&$-30.53$&12.88\\
+Course risk engine &127.75&3.79&113.61&$-29.26$&31.68&1.144&$-27.44$&12.49\\
+Hindsight A/B choice &226.02&$-5.49$&188.36&$-29.45$&46.81&1.399&$-29.58$&14.09\\
+Valuation screen (B) &205.84&$-5.49$&188.36&$-29.45$&46.81&1.399&$-29.58$&14.09\\
+\bottomrule\end{tabular}
+\end{table*}
+\begin{figure*}[t]\centering\includegraphics[width=.9\textwidth]{figures/wealth.pdf}
+\caption{Adjusted wealth paths rebased to the first close in each window. A and B use distributed course scores and include execution costs. Panels have separate vertical scales and each starts a new account.}\label{fig:wealth}
+\end{figure*}
+
+\subsection{Main empirical results}
+Table~\ref{tab:main} reports a sizable improvement in one period and a sizable loss in another. Screening adds 21.03 percentage points of cumulative return in test, raises the Sharpe ratio from 1.301 to 1.399, reduces annual volatility from 31.14\% to 30.88\%, and narrows maximum drawdown by 0.95 points. During development it gives up 20.18 points of cumulative return, with Sharpe falling from 0.980 to 0.932. In validation, the archived paired difference is just 0.35 points. For comparison, the exposure engine achieved a positive 3.79\% validation return with a drawdown of 27.70\% in magnitude. It ran a lower average validation exposure multiplier of 0.633. Its return measures a different intervention from security exclusion.
+
+The reproduction control illustrates the scale of implementation uncertainty in small differences. Separate runs of A agreed with archived equity to numerical precision in development, test and forward. In validation, the new control returned $-6.24\%$ versus the archived $-5.84\%$. On December 4, 2023 the two fills allocated cash differently between DDOG and LRCX; later trades also diverged. The engine collects symbols in a set, sorts pending orders by share delta and caps buys at available cash, so equal-priority orders need not have an explicit ticker tie-break. This is a plausible channel for divergence, not an established unique cause. The reported 0.35-point effect compares the two archived books. Substituting the new control for only one leg would confound the screen with execution differences. The new exposure baselines have their own same-environment control, preserved in the replication files.
+
+Figure~\ref{fig:wealth} shows why the terminal gain deserves a narrower interpretation than the cumulative number suggests. In the archived yearly breakdown, B trails A by 0.29 points in 2024 and leads by 1.08 points in 2025. In the 2026 test segment, ending October 9, the lead is 10.54 points. Annual subperiod spreads do not add to total compound return. Both books then lose nearly thirty percent over the short forward replay, compared with a 12.06\% QQQ decline. The four-week window offers evidence on the severity of a realized drawdown, with too few observations to estimate long-run growth or mature stock-level forward labels.
+
+The execution cost changes are modest in dollars but material to the interpretation of a small spread. Validation turnover rises from 9.71 to 10.05 times per year. Estimated whole-window expenses rise from \$851.21 to \$884.93. An average of 1.9 names per weekly call are removed, yet the actual lists of held securities differ on only 27.74\% of validation sessions. This frequency ignores changes in weight on a common name. In test, holdings lists differ on 42.53\% of sessions, the number of trades rises from 704 to 771 and full-window fees increase from \$3,433.82 to \$3,816.82. These costs include the initial trades; the attribution in (\ref{eq:ledger}) starts at the first close.
+
+\begin{table}[t]\centering\caption{Monthly diagnostics for all growth candidates. Coverage counts repeated stock-months. IC is the mean monthly 252-session rank correlation; $n$ counts mature pairs.}\label{tab:signal}
+\begin{tabular}{lrrrr}\toprule
+Window & Valued / eligible & Coverage & $n$ & IC\\\midrule
+Dev & 3,683 / 5,708 &64.52\%&3,683&0.009\\
+Validation & 2,004 / 2,577 &77.76\%&2,004&$-0.141$\\
+Test & 3,296 / 3,827 &86.12\%&2,185&0.019\\
+Forward & 213 / 231 &92.21\%&0&---\\\bottomrule
+\end{tabular}
+\end{table}
+At the signal level, the aggregate values 3,296 of 3,827 test candidate-months (Table~\ref{tab:signal}). At the one-year horizon, 2,185 observations across 23 evaluation months have mature labels. Their mean monthly IC is only 0.019. Restricting endpoints to actual quotes retains 2,136 observations and gives 0.025. The short-horizon test ICs are $-0.012$ at 63 sessions and $-0.013$ at 126 sessions. A concentrated portfolio can gain from a small number of boundary decisions even when the central estimates have little ability to sort the full cross-section. Conversely, positive IC among covered firms would say little about companies for which the methods systematically abstain.
+
+\begin{figure*}[t]\centering\includegraphics[width=.88\textwidth]{figures/attribution.pdf}
+\caption{Three largest positive and three largest negative net security contributions to the test-period wealth difference, selected separately for each ranking. Units are points of each book's first-close equity. Full signed contributions, including common holdings, are in the replication files.}\label{fig:contrib}
+\end{figure*}
+\subsection{Ablation, uncertainty and security contributions}
+The original A/B/C/D ablation distinguishes selection, valuation, full exposure and their combination. Full exposure mechanically yields C equal to A and D equal to B, providing a useful wiring check. The v2 comparison changes the selector while reusing the identical screen. Its unfiltered test return is 209.36\% and its filtered return is 200.33\%. The sign reversal relative to the course ranking shows that the trading context matters. The same-environment original retraining and preprocessing-revised runs are retained in the archived evidence. Because v2 also inherits preprocessing changes, the course-to-v2 difference cannot isolate the causal effect of deleting five features.
+
+\begin{table}[t]\centering\caption{Paired daily net return differences, annualized in percentage points. Brackets are descriptive 95\% circular block intervals.}\label{tab:ci}
+\begin{tabular}{llrrr}\toprule
+Rank & Window & Mean & 20 sessions & 63 sessions\\\midrule
+Course & Dev & $-1.25$ & [$-3.55$, 0.98] & [$-3.39$, 0.74]\\
+Course & Val & 0.07 & [$-2.08$, 2.35] & [$-1.84$, 2.16]\\
+Course & Test & 2.67 & [$-0.15$, 5.63] & [$-0.02$, 5.64]\\
+v2 & Dev & $-1.69$ & [$-3.40$, 0.03] & [$-3.74$, 0.03]\\
+v2 & Val & $-0.64$ & [$-3.62$, 2.55] & [$-3.05$, 1.52]\\
+v2 & Test & $-1.20$ & [$-4.96$, 2.38] & [$-4.51$, 2.00]\\\bottomrule
+\end{tabular}
+\end{table}
+The course screen's 695 test daily return differences give an annualized arithmetic mean of 2.67 points. At either block length the interval reaches below zero (Table~\ref{tab:ci}). The 63-session result is especially close to the boundary and is sensitive to resampling choices. For v2 the mean is negative and the intervals span substantial gains and losses. These paired estimates answer a different question from the terminal wealth difference, which also depends on the sequence of returns and the wealth available when the portfolios diverge. Reporting both avoids interpreting a compounded 21-point lead as an annual alpha estimate.
+
+The security ledger sheds light on the reversal. Under course scores, gross security contributions total $+21.425$ points and extra normalized costs consume 0.391 points. The resulting $+21.033$ points reconcile to the reported spread. With v2, gross contributions are $-8.616$ points and extra costs consume 0.414 points. Thus the sign reversal is present before subtracting the additional fees. Figure~\ref{fig:contrib} shows the largest gains and losses under both rankings. ORCL contributes $+3.10$ points under the course ranking. Under v2, the three largest detractors are ANET, MCHP and TTD. A negative contribution can reflect either underexposure to a subsequent winner or greater exposure to a loser. The ledger measures a realized difference over the entire window; identifying a particular filing or individual replacement as its cause requires the dated weekly decisions.
+
+
+
+Two robustness checks bear on use of the filter. First, on the fixed 5,708 development candidate-months, increasing the allowed disagreement from twofold to threefold to fourfold raises the number flagged from 129 to 190 to 215 when two valid methods suffice. Requiring all three methods instead gives 45, 80 and 93. These are rule-trigger counts on monthly snapshots; weekly fills and portfolio returns would require a separate replay. Second, a 252-session outcome lies inside the test valuation envelope in 73.27\% of mature observations, while its median width divided by central fair value among valued test records is about 1.67. A broad range can include many subsequent prices without differentiating good investments. These findings favor reporting intervention frequency and width alongside hit rates.
+
+\section{Conclusions}\label{sec:conclusion}
+In this paper, we have traced a valuation screen from dated financial inputs through ranked candidates to the realized wealth of a weekly growth portfolio. The screen improved test wealth on the distributed ranking and reduced it on a retrained ranking. An accounting reconstruction locates the change primarily in security exposures, with additional turnover imposing a smaller cost in both comparisons. Average one-year rank correlations and paired return intervals offer limited support for a persistent benefit.
+
+For a manager reviewing a potentially overvalued holding, the evidence supports asking two questions before changing the order book. How far is the price above the most optimistic usable estimate when plausible margins and terminal reinvestment change? Which position would receive the capital, at what weight and at what cost? A subsequent study could freeze the screen and tie-breaking convention, log both decision margins and intended replacements before execution, and assess their contributions on newly arriving observations. Timestamped revisions, stale or delisted holdings and the difference between an opening print and an obtainable fill remain practical limits on the present findings.
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}
