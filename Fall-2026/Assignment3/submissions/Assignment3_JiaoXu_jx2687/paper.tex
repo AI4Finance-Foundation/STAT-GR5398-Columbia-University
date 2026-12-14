@@ -1,0 +1,283 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+% ==============================================================================
+% 0. TITLE
+% ==============================================================================
+\title{How Does Validation Window Length Affect Top-Ten Retention and Portfolio Performance in Growth Technology Stocks?}
+
+\author{
+  \IEEEauthorblockN{JIAO XU (jx2687)}
+  \IEEEauthorblockA{
+    Department of Statistics, Columbia University\\
+    New York, NY, USA\\
+    Email: jx2687@gmail.com
+  }
+}
+
+\maketitle
+
+% ==============================================================================
+% 1. ABSTRACT (EXACTLY 7 SENTENCES)
+% ==============================================================================
+\begin{abstract}
+Monthly stock selection raises two practical questions: how often the same stocks remain in the top ten and how the resulting portfolio performs after trading costs.
+Changing the internal validation window can alter the weights assigned to model forecasts, and a more persistent ranking need not yield higher returns.
+In this paper, we propose a novel scheme that does two things with each monthly ranking: tracks changes in its membership and evaluates the portfolio formed under the same selection rules.
+We compare windows of three and four eligible reporting dates while holding the data and selection rules fixed.
+First, we apply both settings to the same 84 scoring months from 2017 through 2023.
+Secondly, the longer window lowers mean top-ten retention in both evaluation periods, from $57.95\%$ to $56.39\%$ across all 83 monthly transitions.
+Thirdly, extending the window lowers net annualized return by 1.70 percentage points in development and raises it by 1.11 points in validation, leaving insufficient evidence to replace the three-date default.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Quantitative Finance, Modular Portfolio Systems, Point-in-Time Evaluation, AI4Finance
+\end{IEEEkeywords}
+
+% ==============================================================================
+% 2. INTRODUCTION (5 PARAGRAPHS)
+% ==============================================================================
+\section{Introduction}
+A portfolio manager using monthly stock rankings can track which growth technology stocks remain on a research watchlist and assess how the corresponding strategy performs after trading costs. The two tasks require different evidence. A change near the tenth-place cutoff can displace a stock even when its score changes only slightly, and the return earned by holding a stock depends on what happens after selection. Both decisions must use information available at the time.
+
+Research on return prediction links stock rankings to portfolio outcomes~\cite{gu2020,krauss2017}. A return series alone, however, does not reveal which stocks remained near the top of the ranking. Research on forecast evaluation examines how historical errors guide model choice~\cite{cerqueira2020,cerqueira2021}. To see what that choice means for an investor, we track both the membership of the monthly shortlist and the net return of the trading strategy.
+
+Our comparison moves one eligible financial reporting date from the initial training sample into the internal validation window. Its observations then contribute to the errors used to select and weight models. Both configurations subsequently refit on the combined training and validation data. For each configuration, we count how many of one month's top ten stocks remain in the next month's list, then compare portfolio performance over identical calendar periods.
+
+In this paper, we propose a novel evaluation scheme that pairs monthly rankings from three-date and four-date validation windows. Matching the data and selection rules allows us to examine the window change under the same market conditions. First, we retrain both configurations over the development and validation periods. Secondly, we find lower average top-ten retention with four dates in both periods. Thirdly, the longer window reduces losses in validation but lowers returns in development, so we retain the three-date default pending further evidence.
+
+Section~\ref{sec:related} reviews the literature, and Section~\ref{sec:model} defines the comparison and the retention measure. Section~\ref{sec:solution} describes monthly retraining and ranking. Section~\ref{sec:analysis} examines the properties and computational cost of the retention measure, Section~\ref{sec:eval} reports the backtests, and Section~\ref{sec:conclusion} discusses the decision and its limits.
+
+\section{Related Works}
+\label{sec:related}
+
+Two strands of research inform this experiment. One uses model predictions to rank stocks and construct portfolios. The other studies how historical observations can be used to estimate forecast errors and select models.
+
+Gu, Kelly, and Xiu~\cite{gu2020} compare machine learning methods for predicting stock returns and evaluate portfolios formed by sorting stocks on their predicted returns. Krauss, Do, and Huck~\cite{krauss2017} use individual models and ensembles to rank stocks in the S\&P 500 for a long--short strategy. Both studies connect stock-level predictions to portfolio performance. My experiment also tracks which stocks remain in the top ten from one month to the next.
+
+Cerqueira, Torgo, and Mozeti\v{c}~\cite{cerqueira2020} evaluate how well historical error estimates approximate future forecast loss. Cerqueira, Torgo, and Soares~\cite{cerqueira2021} examine how reliably those estimates identify the best model among competing forecasts. I connect model evaluation to stock selection by extending the internal validation window from three to four reporting dates and measuring the resulting changes in monthly top-ten retention and portfolio returns after trading costs.
+
+% ==============================================================================
+% 4. SYSTEM MODEL AND PROBLEM FORMULATION
+% ==============================================================================
+\section{System Model and Problem Formulation}
+\label{sec:model}
+
+\subsection{Notations}
+% Define vectors, matrices, tensors; system/universe size; norms, probability, transpose, etc.
+Let $q\in\{3,4\}$ denote the number of financial reporting dates used for internal validation, and let $S_t^{(q)}$ denote the ten highest-scoring growth-tech stocks in month $t$ under that setting.
+
+\subsection{System Model}
+At each monthly decision date, I use the information available by that date. Among historical observations with known return labels, I reserve the most recent $q$ eligible reporting dates within each bucket for validation and use earlier observations for initial training.
+
+\subsection{Signal Model}
+Each model predicts stock returns. I evaluate its predictions against observed returns on the reserved dates and use the resulting prediction errors to determine the ensemble weights.
+
+For decision month $t$, write $\mathcal V_t(q)$ for the stock--date observations on the reserved reporting dates and $n_t(q)$ for their count. Each observation has a realized return $y_i$ and an initial model prediction $\hat y_{im}$. For model $m$ the validation error is
+\begin{equation}
+e_{mt}(q)=\frac{1}{n_t(q)}\sum_{i\in\mathcal V_t(q)}(y_i-\hat y_{im})^2.
+\end{equation}
+The average runs over stock observations. Three reporting dates can therefore supply many more than three forecast errors. This distinction matters because the number of eligible stocks can differ between reporting dates.
+
+For positive validation errors the model weights are proportional to their reciprocals. Writing $u_m$ for the inverse of the positive error recorded by the selector (zero for an unusable error), the combined forecast when the weights have positive sum is
+\begin{equation}
+w_m=\frac{u_m}{\sum_j u_j},\qquad
+\hat y_i^{\rm ens}=\sum_m w_m\hat y_{im}^{\rm refit}.
+\end{equation}
+Here the weights come from validation, while the forecasts in the sum come from the subsequent refit. A model with half the recorded error receives twice the weight of the other model before normalization.
+
+\subsection{Problem Statement}
+I compare the two window lengths by measuring how many stocks remain in the top ten from one month to the next. For each pair of consecutive months, I express this count as a retention rate,
+\begin{equation}
+R_t^{(q)}=\frac{|S_{t-1}^{(q)}\cap S_t^{(q)}|}{10}.
+\end{equation}
+This measure counts a stock as retained even if its rank changes within the top ten.
+
+% ==============================================================================
+% 5. SOLUTIONS
+% ==============================================================================
+\section{Proposed Solution}
+\label{sec:solution}
+
+\subsection{Overview}
+I varied the model validation window from three to four quarters to examine how sensitive stock selection was to the window length. I wanted to see whether the additional quarter would make the selected stocks more stable, without assuming that it would increase returns.
+% Overall design/framework, justification of soundness, high-level structure of key components/steps.
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\columnwidth]{figures/monthly_pipeline.pdf}
+\caption{Monthly retraining and ranking for each validation-window setting. The shaded step evaluates the candidate models on the reserved reporting dates.}
+\label{fig:monthly_pipeline}
+\end{figure}
+
+\subsection{Model Evaluation and Refitting}
+For each monthly run, I first fit the candidate models on the earlier observations. I compute each model's mean squared prediction error on the reserved dates. These errors determine the weighting of the predictions, with smaller positive errors receiving greater weight. I then pool the training and validation observations and refit the models before scoring the current candidates.
+
+To trace the change, consider eight successive eligible dates, A through H, with H the most recent. Under Q3, dates A--E supply the initial fit and F--H supply validation. Under Q4, the fit uses A--D and the validation set uses E--H. In both cases the refit can use A--H. Date E changes the initial fit as well as the errors used to evaluate that fit. Increasing the window therefore changes two linked steps of the monthly procedure.
+
+\begin{table}[!ht]\centering
+\caption{Monthly scoring procedure for one bucket and window.}
+\begin{tabular}{rp{0.78\columnwidth}}\toprule
+Step & Operation \\ \midrule
+1 & Fix the decision cutoff. Identify visible observations and eligible dates with known return labels.\\
+2 & Reserve the latest $q$ dates. Fit the scaler and base models on the earlier observations.\\
+3 & Score the reserved observations. Select the three base models with lowest MSE as stacking inputs and evaluate the stacked model.\\
+4 & Combine the initial training and validation samples. Refit the scaler and prediction models and score eligible candidates.\\
+5 & Combine predictions using validation errors and rank candidates within the configured growth-tech bucket.\\ \bottomrule
+\end{tabular}\end{table}
+
+\subsection{Monthly Ranking and Retention}
+For each window length, I rank the growth-tech candidates by score and keep the ten highest-ranked stocks, breaking ties alphabetically by ticker. I repeat this procedure each month and compare consecutive lists within the same window setting.
+
+% ==============================================================================
+% 6. PERFORMANCE ANALYSIS
+% ==============================================================================
+\section{Performance Analysis}
+\label{sec:analysis}
+
+\subsection{Sensitivity to Changes in List Membership}
+Reordering the same ten stocks leaves the retention rate unchanged. If $m$ stocks from the previous month's top ten drop out, the two lists share $10-m$ stocks and retention is $(10-m)/10$. Each additional replacement therefore reduces that month's retention rate by ten percentage points. The measure captures stability in list membership and is insensitive to changes in rank within the list.
+
+There are two ways to compare lists in this experiment. Retention compares the same rule at successive dates. Agreement compares the two rules at the same date. With $K=10$, the latter can be written as
+\begin{equation}
+A_t=|S_t^{(3)}\cap S_t^{(4)}|/K.
+\end{equation}
+A large value of $A_t$ says that the two rules agree about the current candidates. Their retention rates also depend on the two previous lists. The November 2022 example below makes this difference observable in the ticker records.
+
+A second distinction concerns the unit of measurement. One replacement changes a monthly retention rate by ten percentage points. Averaging over $T$ transitions changes the resolution to $1/(10T)$. This is why an average difference of less than two percentage points is possible even though no individual month has that difference. January 2017 provides the first list. The first measurable transition ends in February; the transition from December 2021 to January 2022 is assigned to validation.
+
+\subsection{Cost of Ranking and Comparing Lists}
+Once scores are available, sorting all $N_t$ candidates in month $t$ takes $O(N_t\log N_t)$ time with a comparison sort. The subsequent comparison involves only the two top-ten lists. For lists of size $K$, building hash sets and counting their intersection takes $O(K)$ time on average. With $K=10$ fixed, this comparison cost stays constant as the candidate pool grows.
+
+% ==============================================================================
+% 7. PERFORMANCE EVALUATIONS
+% ==============================================================================
+\section{Performance Evaluations}
+\label{sec:eval}
+
+\subsection{Experiment Setup}
+% Platform, datasets, point-in-time protocol, dev/val/test split.
+Both settings used the same data and Python 3.13.12 environment on macOS arm64. LightGBM was unavailable in both runs. The selection-only backtests cover development (2017--2021) and validation (2022--2023). Valuation and timing were disabled. The test period was not evaluated.
+
+\subsection{Main Empirical Results}
+% Result One: Main comparison against baselines across dev/val/test.
+\begin{table}[!ht]\small\setlength{\tabcolsep}{2pt}
+\centering
+\caption{Selection-only backtests. CAGR is net of trading costs. MDD denotes maximum drawdown. Turnover is measured in multiples per year.}
+\label{tab:window}
+\begin{tabular}{llrrrr}\toprule
+Period & Window & CAGR (\%) & Sharpe & MDD (\%) & Turnover \\ \midrule
+Dev. & Q3 & 22.67 & 0.863 & -34.56 & 10.05 \\
+Dev. & Q4 & 20.97 & 0.819 & -37.00 & 10.24 \\
+Val. & Q3 & -2.30 & 0.056 & -40.09 & 9.85 \\
+Val. & Q4 & -1.19 & 0.097 & -40.27 & 9.76 \\
+\bottomrule\end{tabular}
+\end{table}
+Extending the model validation window from three to four quarters raised net annualized return from $-2.30\%$ to $-1.19\%$ in the validation period, but lowered it from $22.67\%$ to $20.97\%$ in the development period.
+
+\begin{table}[!ht]\centering
+\caption{Sharpe ratios reported by the course backtester.}
+\begin{tabular}{lrr}\toprule Strategy & Development & Validation \\ \midrule
+Q3 & 0.863 & 0.056 \\
+Q4 & 0.819 & 0.097 \\
+SPY & 0.982 & 0.165 \\
+QQQ & 1.225 & 0.195 \\
+\bottomrule\end{tabular}\end{table}
+\begin{figure*}[!t]\centering\includegraphics[width=0.96\textwidth]{figures/dev_path.pdf}\caption{Development period. The upper panel indexes each daily equity series to 100 on the first observed day. The lower panel shows the percentage decline from its running peak within this period.}\end{figure*}
+
+\begin{figure*}[!t]\centering\includegraphics[width=0.96\textwidth]{figures/val_path.pdf}\caption{Validation period. The upper panel indexes each daily equity series to 100 on the first observed day. The lower panel shows the percentage decline from its running peak within this period.}\end{figure*}
+
+\subsection{Ablation and Robustness Analysis}
+% Result Two: Ablation (A/B/C/D), regime/crisis/year robustness, sensitivity, and failure analysis.
+\begin{table}[!ht]
+\centering
+\caption{Mean fraction of the previous month's top ten growth-tech stocks retained. Each transition is assigned to its ending month.}
+\begin{tabular}{lrrr}\toprule
+Period & Transitions & Q3 & Q4 \\ \midrule
+Development & 59 & 57.46\% & 55.76\% \\
+Validation & 24 & 59.17\% & 57.92\% \\
+Combined & 83 & 57.95\% & 56.39\% \\ \bottomrule
+\end{tabular}
+\end{table}
+
+The four-quarter window retained fewer top-ten stocks on average in both periods. Mean monthly retention fell from $57.46\%$ to $55.76\%$ in development and from $59.17\%$ to $57.92\%$ in validation.
+
+\begin{figure*}[!t]\centering\includegraphics[width=0.96\textwidth]{figures/monthly_transitions.pdf}\caption{Monthly retention and paired differences. The dotted line marks the start of validation. Positive bars indicate that Q4 retained more stocks from its own previous list.}\end{figure*}
+
+Of the 83 transitions, 52 retained the same number of stocks under both settings. Q4 retained more in ten transitions and fewer in 21. A tie in the count can occur even if the identities of the retained stocks differ. The frequency comparison and the November example therefore describe different aspects of the ranking records.
+
+Table~\ref{tab:nov22} illustrates why similar rankings in a given month can have different retention rates. In November 2022, the two lists shared nine stocks. JNPR and SPLK appeared on both November lists, but each had already ranked in the Q4 top ten in October and entered the Q3 top ten only in November. Overall, Q4 retained eight stocks from October and Q3 retained six. Q4 was therefore more stable in this transition even though its mean retention was lower across the full sample.
+
+\begin{table}[!ht]
+\centering
+\caption{Growth-tech stocks ranked by score in October and November 2022. Bold tickers entered the top ten relative to October under the same setting.}
+\label{tab:nov22}
+\begin{tabular}{rllll}\toprule
+ & \multicolumn{2}{c}{Q3} & \multicolumn{2}{c}{Q4} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Rank & Oct. & Nov. & Oct. & Nov. \\ \midrule
+1 & INTC & EPAM & INTC & INTC \\
+2 & EPAM & INTC & EPAM & EPAM \\
+3 & BR & FTNT & BR & FTNT \\
+4 & FTNT & BR & FTNT & BR \\
+5 & WDAY & \textbf{JNPR} & WDAY & JNPR \\
+6 & MSI & WDAY & VRSN & SPLK \\
+7 & VRSN & MSI & GRMN & \textbf{MSI} \\
+8 & NTAP & \textbf{SPLK} & JNPR & \textbf{TRMB} \\
+9 & ACN & \textbf{TRMB} & ACN & WDAY \\
+10 & GRMN & \textbf{FIS} & SPLK & VRSN \\
+\bottomrule\end{tabular}
+\end{table}
+
+% ==============================================================================
+% 8. CONCLUSIONS
+% ==============================================================================
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{figures/retention.pdf}
+\caption{Average monthly top-ten retention by validation window and evaluation period.}\end{figure}
+\subsection{Reconstructing the retention comparison}
+Table~\ref{tab:counts} reports the numerators behind the average retention rates. Each observation is a stock retained across one transition. A ticker that persists for several months contributes once for each transition across which it remains in the top ten. For a year with twelve transitions, there are 120 possible retained-stock observations. The first year has eleven transitions because a December 2016 shortlist is unavailable in the scoring file.
+
+\begin{table}[!ht]\centering
+\caption{Retained-stock observations by calendar year. The difference column subtracts Q3 from Q4.}
+\label{tab:counts}
+\begin{tabular}{lrrrr}\toprule Year & Transitions & Q3 & Q4 & Difference\\ \midrule
+2017 & 11 & 59 & 57 & -2 \\
+2018 & 12 & 70 & 68 & -2 \\
+2019 & 12 & 57 & 54 & -3 \\
+2020 & 12 & 76 & 75 & -1 \\
+2021 & 12 & 77 & 75 & -2 \\
+2022 & 12 & 72 & 73 & +1 \\
+2023 & 12 & 70 & 66 & -4 \\
+\bottomrule\end{tabular}\end{table}
+
+The full-period rate weights each monthly transition equally. To reproduce it from the table, sum the retained-stock counts and divide by ten times the total number of transitions. To recover a period-specific rate, first restrict both the numerator and the denominator to years from the same evaluation period. Averaging the seven yearly percentages without accounting for their denominators would give the eleven transitions in 2017 a different weight from the transitions in other years.
+
+\subsection{Interpreting scores and holdings}
+The monthly files contain a ranking score and a portfolio weighting score. To reconstruct the shortlist, the diagnostic selects the growth-tech bucket and sorts by ranking score, using the ticker to break ties. It does this independently in each configuration before matching symbols across months. Applying the tie rule consistently matters at the tenth position: if two candidates share a score there, a change in their ordering can change membership even when their scores do not change.
+
+The portfolio follows an additional incumbent rule. With ten target names and an incumbent multiplier of two, an existing holding among the first twenty eligible candidates can receive priority. A stock leaving the diagnostic top ten can consequently remain in the portfolio. In validation, for example, average retention declined under Q4 while annual turnover also fell, from 9.85 to 9.76. The measures describe different decisions: admission to the score-based shortlist and trading the portfolio.
+
+\subsection{Reading the return comparison}
+The equity curves show the timing of gains and losses over the same trading days. Each panel starts at 100 to allow comparison within that period. The drawdown panels instead compare each day's equity with the highest equity previously observed in the plotted period. A portfolio can finish with a higher annualized return while experiencing a deeper intermediate loss. The validation results illustrate this distinction: Q4 lost less on an annualized basis, while its maximum drawdown was slightly deeper.
+
+The market benchmarks provide a separate comparison from the window experiment. In validation the Sharpe ratios were 0.056 for Q3 and 0.097 for Q4, compared with 0.165 for SPY and 0.195 for QQQ. During development the corresponding strategy values were 0.863 and 0.819. Comparing the two strategy rows isolates the configuration difference under the same backtest rules; the passive benchmark rows place the realized risk-adjusted returns in market context.
+
+\section{Conclusions}
+\label{sec:conclusion}
+
+In this paper, we have compared three- and four-quarter validation windows for stock selection.
+The four-quarter window reduced losses in validation, but development returns fell and the top-ten list was less stable in both periods. On this evidence, I would retain the three-quarter window. The validation period covers only two years, and a separate test period remains unevaluated. Whether the three-quarter window performs better in other periods therefore remains open.
+
+The benchmark comparison covers the course selector and the SPY and QQQ market benchmarks. Comparisons with a simple stock-ranking rule, an idealized hindsight reference, and a state-of-the-art stock-selection method remain open. These omissions limit what the results establish about the selector relative to alternative approaches.
+
+\clearpage
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
