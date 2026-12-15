@@ -1,0 +1,148 @@
+{
+  "method": "Course timing.baselines.engine on selection only. No valuation or stop rules.",
+  "source": "../assignment2/source_code",
+  "latest_allowed_date": "2023-12-29",
+  "periods": {
+    "dev": {
+      "backtest": {
+        "start": "2017-01-03",
+        "end": "2021-12-31",
+        "initial_cash": 100000.0,
+        "commission": 0.0001,
+        "slippage": 0.0005,
+        "cash_buffer": 0.05,
+        "min_trade_value": 1000.0,
+        "min_weight_delta": 0.03,
+        "min_hold_sessions": 5,
+        "stops": false,
+        "stop_peak_window": 10,
+        "stop_pct": 0.15,
+        "stop_cooldown_sessions": 5,
+        "use_exposure_engine": true
+      },
+      "sessions": 1259,
+      "weeks": 261,
+      "baseline": "output/dev_A_selection/",
+      "baseline_metrics_verified": true,
+      "neutral_hy_weeks": 261,
+      "neutral_news_weeks": 261,
+      "incomplete_breadth_weeks": 118,
+      "min_multiplier": 0.1,
+      "max_multiplier": 1.0
+    },
+    "val": {
+      "backtest": {
+        "start": "2022-01-03",
+        "end": "2023-12-29",
+        "initial_cash": 100000.0,
+        "commission": 0.0001,
+        "slippage": 0.0005,
+        "cash_buffer": 0.05,
+        "min_trade_value": 1000.0,
+        "min_weight_delta": 0.03,
+        "min_hold_sessions": 5,
+        "stops": false,
+        "stop_peak_window": 10,
+        "stop_pct": 0.15,
+        "stop_cooldown_sessions": 5,
+        "use_exposure_engine": true
+      },
+      "sessions": 501,
+      "weeks": 104,
+      "baseline": "output/val_A_selection/",
+      "baseline_metrics_verified": true,
+      "neutral_hy_weeks": 89,
+      "neutral_news_weeks": 104,
+      "incomplete_breadth_weeks": 0,
+      "min_multiplier": 0.25,
+      "max_multiplier": 1.0
+    }
+  },
+  "growth_config": {
+    "name": "Growth (sector-focused)",
+    "model": {
+      "inference_mode": "mixed-alpha",
+      "bucket_alpha": {
+        "growth_tech": 0.0,
+        "cyclical": 0.0,
+        "real_assets": 0.0,
+        "defensive": 0.0
+      },
+      "universes": [
+        "sp500",
+        "nasdaq100"
+      ],
+      "val_cutoff": "2099-12-31",
+      "val_quarters": 3
+    },
+    "parameters": {
+      "picks_per_bucket": {
+        "growth_tech": 10
+      },
+      "global_picks": 0,
+      "exposure_rate": 1.0,
+      "weight_mode": "score-global",
+      "min_weight_pct": 0.05,
+      "max_weight_pct": 0.15,
+      "incumbent_multiplier": 2,
+      "blacklist": []
+    }
+  },
+  "scores": "data/selection/monthly_scores.parquet",
+  "target_vol": 0.16,
+  "exposure_bounds": [
+    0.1,
+    1.0
+  ],
+  "factor_weights": {
+    "vix": 0.22,
+    "yield_curve": 0.17,
+    "hy_spread": 0.17,
+    "momentum": 0.17,
+    "breadth": 0.15,
+    "news_sentiment": 0.12
+  },
+  "python": "3.12.16",
+  "hash_seed": "0",
+  "packages": {
+    "pandas": "3.1.1",
+    "numpy": "2.5.4",
+    "pyarrow": "26.0.1",
+    "scikit-learn": "1.9.1"
+  },
+  "source_sha256": {
+    "portfolio/__init__.py": "2d780329016b107eff9e12bdc6b7986094ce308946e2945a68277c02f4980930",
+    "portfolio/backtester.py": "11e46d554fde566e1e5b0244586ed534cd52f2faaca04c6a863dc15d92e140e9",
+    "portfolio/hooks.py": "96093980d57877fabbde5302e293d04ccc9e15bde437bf6ad971f9f883ae83e7",
+    "selection/__init__.py": "35a0e2c6e27dc28c869b7ab0e615d5d5e1f15ef3c01901cf993e71268782d9e7",
+    "selection/allocation.py": "57f2fa93dcbba380cc1e0e08637c0e483282fa22de9db0ef9fcdd8060e4b96a0",
+    "selection/build_scores.py": "dd88868ea803414f9a7e2a4a4c1700c50167ddb2a28632347e9f21390d1e5eae",
+    "selection/config.py": "820fe40e953cd8803caaf4687e8b6f75d5c2c58c87d8afc7da0509e2ec5eb214",
+    "selection/ranking.py": "d72bbfe30d385a24b25017c576a0a1992bc802dc4bad990effae2aaf0af7cf90",
+    "selection/run_picks.py": "7e0956bc5fb1b9e3f3ca0911ba89c9c91aef865169bd423a066f65d5d502befe",
+    "selection/scores.py": "e3ec86798fb0b5dae8b64d98beeaa62d89e1d331258168ec0feeda766abe4962",
+    "selection/selector.py": "3c99bba27efd543aae348c165447b565992a8b74b2a406fda6ee18740daba97f",
+    "selection/strategy.py": "51834b83c0a774d04eed2d6c230c51a7bdcafd959cc0543fd9e86a1746b3ef41",
+    "shared/__init__.py": "c7d9ee3a957680e7c498dec573c7e4c11af0770a594691cd41f38267395610c7",
+    "shared/data_view.py": "dd5222041908676f0eac8605dc3b2c335fa3f2ff5e94e466479203b529e1eaf1",
+    "shared/guard.py": "99dee4684a4b3372bc6e2ce2c07e6ed4d1e1d63a1168a5f93c9d80c4a7139198",
+    "shared/metrics.py": "bc48740cec6719ddc2bf86d3dc44a3c034232d666b07bb90e225b68b24eadde4",
+    "shared/periods.py": "22c57c07df7e63d773188ed6cabbf5a30242dc9e6b8d27d8f0f681f57970b070",
+    "shared/prices.py": "d6a3f55f59866673e331185a1a23055cdc1137076e0b04d12c57cce6b8449865",
+    "shared/store.py": "fb1fa06296e8ac9d9aeb094a4e6ea755f3d6e812c0596bc9387b402d0ece4a60",
+    "shared/universe.py": "0bb34cd994a40a2d4ca87aff090c53c9b1dc4ac57cfb875acc2d40611998ac8b",
+    "timing/__init__.py": "0519af53646e0d51472e13b6aaefb48f43177708729814a42c8472d41a57d714",
+    "timing/baselines.py": "cc758b2100cdb404bc2b1683432a1c4b6531b45b4f01017a76ba7edcfe9d2d4f",
+    "timing/engine.py": "89dd29552c81f67b143090f976c3e65bac434f71f6007b67f36e60257fad6e1a",
+    "timing/student_timing.py": "0d0879cc828bfa685bae36bb536750697eaf3f64ffa23894ed1e478c06337d02"
+  },
+  "interpretation": [
+    "This supplementary exposure benchmark changes portfolio risk. It does not measure the filter's marginal contribution.",
+    "SPY proxies for the index. Scaling uses 20-session SPY volatility. A 16% target does not guarantee 16% portfolio volatility.",
+    "News is fixed at 0.5. Missing high-yield spreads receive 0.5. Breadth uses sectors with 200 closes.",
+    "The first rebalance uses the preceding calendar day as its cutoff. Later weeks use the previous session.",
+    "Market and macro observations are restricted by date. Release timestamps and historical revisions are unavailable.",
+    "Budget is 95% of the weekly multiplier. Actual invested weights can differ after whole-share rounding and trade limits.",
+    "Period metrics start at the first close. Differences subtract displayed values. Costs are 6 bp of gross traded notional."
+  ]
+}

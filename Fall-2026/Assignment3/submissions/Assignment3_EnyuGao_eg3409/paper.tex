@@ -1,0 +1,670 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{hyperref}
+
+\usepackage{xcolor}
+
+
+\begin{document}
+
+\title{Point-in-Time Valuation as a Filter\\for Growth-Stock Selection}
+\author{\IEEEauthorblockN{Enyu Gao (eg3409)}
+\IEEEauthorblockA{Department of Statistics, Columbia University\\
+New York, NY, USA\\
+Email: eg3409@columbia.edu}}
+\maketitle
+
+\begin{abstract}
+Whether a growth portfolio benefits from skipping an expensive stock depends on what it buys instead.
+Evaluating that decision requires dated financial statements, a way to handle conflicting estimates, and a record of the trades that follow.
+In this paper, we propose a novel scheme that does not allow a single valuation estimate to disqualify a stock.
+The filter preserves the original ranking so that the next eligible candidate can fill a vacancy at the weekly rebalance.
+First, we estimate value per share from discounted cash flows, historical enterprise multiples, and peer earnings multiples using information available by the preceding trading day.
+Secondly, we require all three estimates to fall within a factor of two and their median to be below 70\% of the share price before excluding a stock.
+Thirdly, we compare selection with and without the filter from January 2024 through October 9, 2026, and find that filtering reduced cumulative net return by 8.10 percentage points and increased turnover.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Equity valuation, growth stocks, stock selection, portfolio turnover, point-in-time backtesting.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\label{sec:intro}
+
+A growth investor must decide whether a promising company is worth its current price. Paying too much can reduce returns and passing over the stock can mean missing a future winner. A portfolio manager faces this choice when reviewing a new purchase or deciding whether to replace a holding. At either point, recent financial statements may still be unavailable, valuation methods may disagree, and replacing a holding can be costly.
+
+Discounted cash flow (DCF) models and valuation multiples estimate what a share is worth. They say little about how the next stock on a buy list will perform. A quantitative model can rank those stocks, yet even a good ranking gives no clear price at which to pass over a candidate. To measure what a valuation screen adds, we need to compare portfolios that use the same scores and trading rules.
+
+The basic idea is to apply a transparent filter to an existing list of ranked candidates.  Using observable input data, we value each candidate separately with a DCF model, its own historical EV/EBITDA multiples, and the trailing P/E multiples of same-sector peers. Taking the median limits the influence of one extreme estimate when all three are available. With less evidence we can still report a value and leave the stock on the list.
+
+In this paper, we propose a novel point-in-time valuation scheme that screens a monthly list of growth stocks before each weekly rebalance.
+The scheme applies the median and disagreement gate with the same selection and execution rules among methods. This design keeps the exclusion rule transparent and avoids removing a name on the basis of sparse evidence. First, we adapt three valuation methods to decision-date data and clarify their eligibility and failure conditions. Secondly, we compare filtering rules in development and validation, and freeze the selected rule before the test. Thirdly, we compare the frozen filter with selection alone and find lower test return and higher turnover after filtering.
+
+The remainder of this paper is organized as follows. 
+Section~\ref{sec:related} reviews related work. Section~\ref{sec:model} defines the portfolio and valuation models. Section~\ref{sec:solution} presents the implementation, and Section~\ref{sec:analysis} analyses estimation and computation. Section~\ref{sec:eval} reports the results, and Section~\ref{sec:conclusion} concludes the paper.
+
+\section{Related Works}
+\label{sec:related}
+Existing works on valuation can be broadly classified into three categories: fundamental valuation, stock selection and financial AI systems.
+
+Fundamental valuation discounts expected cash flows, while relative valuation uses prices paid for comparable assets. Kaplan and Ruback~\cite{kaplanRuback1995} found that DCF estimates tracked transaction values closely in highly leveraged deals. Liu, Nissim, and Thomas~\cite{liuNissimThomas2002} found that forward earnings multiples tracked stock prices more closely than historical earnings multiples. Both studies assess how closely an estimate matches a price, but they do not ask what happens when such estimates are used to remove candidates from a portfolio.
+
+Stock selection studies connect accounting signals to subsequent
+returns. Mohanram~\cite{mohanram2005} separated stronger from weaker growth firms with
+financial statement data. Novy-Marx and Velikov~\cite{novyMarxVelikov2016} showed that the
+cost of trading can offset such signals. A long-only portfolio built on
+these signals must still decide at what price to pass over a candidate.
+
+Financial AI systems connect research tools to investment decisions. FinRobot supports specialized financial agents~\cite{yangEtAl2024FinRobot}, including an equity research system that combines valuation with written analysis~\cite{zhouEtAl2024FinRobotValuation}. FinRL-X uses target weights to link portfolio construction and execution~\cite{yangEtAl2026FinRLX}. These studies leave open whether excluding expensive stocks improves returns when the ranking and trading rules stay fixed. We examine that question using the  FinRobot DCF routine with dated inputs.
+
+\section{System Model and Problem Formulation}
+\label{sec:model}
+
+\subsection{Notations}
+We trade at the open of the week's first session $d$ using valuations as of the preceding session $t$. Table~\ref{tab:notation} lists the main symbols. We omit common date subscripts.
+
+\begin{table}[!ht]
+\caption{Notations}
+\label{tab:notation}
+\centering
+\begingroup\footnotesize\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ll@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$t,d$ & Information cutoff and weekly trading session \\
+$\mathcal F_t,G_d$ & Information at $t$ and monthly growth list \\
+$r_i,s_i$ & Ranking and sizing scores for stock $i$ \\
+$P_{it},O_{id}$ & Reference close and execution open \\
+$V_i,L_i,U_i$ & Value per share and range endpoints \\
+$k_i,S_i,x_i$ & Method count, spread, and estimated upside \\
+$R_t,H_d$ & Excluded stocks and target holdings \\
+$w_i$ & Weight before the cash reserve \\
+$q^*_{id},\Delta q_{id}$ & Target shares and signed shares traded \\
+$m$ & EBITDA margin \\
+$b$ & Depreciation and amortization as a share of sales \\
+$c$ & Capital spending as a share of sales \\
+$\tau$ & Effective tax rate \\
+$\rho$ & Weighted average cost of capital \\
+$g$ & Terminal growth rate \\
+\bottomrule
+\end{tabular*}\endgroup
+\end{table}
+
+\subsection{System Model}
+We use historical S\&P 500 and Nasdaq-100 constituents to limit look-ahead bias~\cite{daniel2008}. The selector treats technology and communication services as growth sectors. Its features include price-to-earnings and price-to-book ratios, so we measure the additional effect of an explicit valuation screen.
+
+The supplied monthly ranking and sizing scores for the growth list $G_d$ have a cutoff at the prior month's last close. Each week the filter can remove a set $R_t\subseteq G_d$ using only the information $\mathcal F_t$ available by $t$, including scores, filings, membership, prices and macroeconomic data. Portfolio A keeps the full list. Portfolio B screens it. Both rank stock $i$ by the same score $r_i$.
+
+Let $A_d$ contain eligible index members with a finite opening quote on $d$. The simulator checks membership at $t$, except at the first rebalance of each period, when it uses the preceding calendar day. The target set is
+\begin{equation}\label{eq:selection}
+ H_d=\operatorname{Top}_{10,r}\big((G_d\setminus R_t)\cap A_d\big).
+\end{equation}
+For a nonempty $H_d$, we normalize the shifted scores $s_i-\min_{j\in H_d}s_j+0.01$. We redistribute weights around 5\% and 15\% for up to ten iterations. Final normalization makes the long-only weights sum to one but can move them outside those thresholds.
+
+Both portfolios target a 5\% cash reserve. With opening equity $W_d^o$ and price $O_{id}$, target shares and trading costs are
+\begin{equation}\label{eq:execution}
+ q^*_{id}=\left\lfloor\frac{0.95W_d^o w_i}{O_{id}}\right\rfloor,\quad
+ C_d=0.0006\sum_{i\in\mathcal D_d}O_{id}|\Delta q_{id}|.
+\end{equation}
+Here $\mathcal D_d$ contains the stocks traded on $d$. Stocks outside $H_d$ have a target of zero. The simulator sells before buying and limits purchases to available cash after costs. A missing open can prevent an exit, so the ten-stock limit applies to targets. Actual holdings can exceed ten.
+
+\subsection{Valuation Signal Model}
+\label{sec:signal}
+For each stock $i$, the valuation module returns a record if at least one method yields a valid estimate. Let $\mathcal M_i$ be the set of such methods, $k_i=|\mathcal M_i|$, and $v_{ij}$ the value from method $j$. All estimates and the reference price $P_{it}$ must be finite and positive. We use the most recent adjusted close on or before $t$, at most 14 calendar days old.
+
+For $k_i>0$, let $V_i$ be the median estimate and $[L_i,U_i]$ the range defined in Section~\ref{sec:aggregate}. Estimated upside $x_i$ and the ratio $S_i$ of the highest to the lowest estimate are
+\begin{equation}\label{eq:signal}
+ x_i=\frac{V_i}{P_{it}}-1,\qquad
+ S_i=\frac{\max_{j\in\mathcal M_i}v_{ij}}{\min_{j\in\mathcal M_i}v_{ij}}.
+\end{equation}
+A negative $x_i$ means the estimate lies below the price. With one method, $S_i=1$ by convention. With none, the stock remains on the list and both statistics are undefined. The methods share accounting inputs. We allow their errors to be correlated and make no assumption that the estimates are unbiased.
+
+We measure portfolio performance from the first recorded closing equity $W_0$ to the last, $W_T$. For $T$ daily returns $y_j=W_j/W_{j-1}-1$, define cumulative return $Y$, annual volatility $\sigma$, and the annualized Sharpe ratio $J$ at a zero risk-free rate by
+\begin{equation}\label{eq:utility}
+ Y=\frac{W_T}{W_0}-1,\quad
+ \sigma=\sqrt{252}\,\operatorname{sd}(y),\quad
+ J=\frac{252\bar y}{\sigma},
+\end{equation}
+where $\operatorname{sd}$ uses the sample denominator $T-1$. The compound annual growth rate and maximum drawdown are
+\[
+\begin{aligned}
+ \mathrm{CAGR}&=(1+Y)^{252/T}-1,\\
+ \mathrm{MDD}&=\min_{0\le j\le T}\left(\frac{W_j}{\max_{0\le a\le j}W_a}-1\right).
+\end{aligned}
+\]
+For $\mathrm{MDD}<0$, the Calmar ratio is $\mathrm{CAGR}/|\mathrm{MDD}|$.
+
+\subsection{Problem Statement}
+A rule $\theta$ specifies a minimum method count, a maximum spread, and either an absolute cutoff or a fraction of eligible stocks to exclude. Let $\Theta_{\rm pre}$ be the six rules shortlisted in development, and $N_{\rm val}(\theta)$ the number of candidate-weeks excluded in validation. We choose
+\begin{equation}\label{eq:objective}
+ \widehat\theta\in\underset{\theta\in\Theta_{\rm pre}\,:\,N_{\rm val}(\theta)>0}
+ {\operatorname{arg\,max}}\ J_{\rm val}(\theta).
+\end{equation}
+Ties favor higher total return, then lower turnover. The winning filter need not outperform A. We fix $\widehat\theta$ before testing. The filter must be $\mathcal F_t$-measurable and can only remove candidates. Both portfolios follow \eqref{eq:selection} and \eqref{eq:execution}, with no separate turnover constraint.
+
+\section{Proposed Solution}
+\label{sec:solution}
+
+\subsection{Overview}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/framework.png}
+\caption{Monthly valuation checks and weekly stock selection.}
+\label{fig:framework}
+\end{figure*}
+
+Figure~\ref{fig:framework} shows the two portfolios. Both receive the
+same monthly scores. Portfolio A ranks the full growth list, while portfolio B values every stock on the list first, removes the expensive ones, and then ranks the rest. The valuations are updated every week, so a new filing or a price change can alter which stocks are removed even when the ranking stays the same. The weekly filter covers the whole growth list, not only the top ten.  The monthly evaluation compares estimated upside with future returns for the top 20 candidates.
+
+
+\subsection{Point-in-Time Valuation}
+\label{sec:methods}
+A filing becomes visible on its acceptance date, or on its filing date when the acceptance date is missing. If both are missing, the data interface applies a lag to calendar quarter ends as described in Appendix~\ref{app:dates}. At each cutoff it returns one visible version of each firm-quarter. We sum the four latest reported quarters for trailing earnings and sales per share. We reconstruct quarterly earnings before interest, taxes, depreciation, and amortization (EBITDA) by multiplying revenue per share by the reported EBITDA margin. Debt and cash come from the latest available balance sheet.
+
+\begin{table}[!ht]
+\caption{DCF inputs and assumptions (pp = percentage points)}
+\label{tab:assumptions}
+\centering
+\begingroup\footnotesize\setlength{\tabcolsep}{2pt}%
+\renewcommand{\arraystretch}{1.16}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ll@{}}
+\toprule
+Input & Setting \\
+\midrule
+Initial growth & Median growth clipped to $[-5\%,35\%]$ \\
+Growth path & 10 years, 5-year half-life toward 2.5\% \\
+Weekly beta & At least 52 paired returns against SPY \\
+Beta adjustment & Shrink only above 1, then clip to $[0.5,2.5]$ \\
+Risk-free rate & Latest DGS10 clipped to $[0\%,15\%]$ \\
+Risk premia & 5\% for equity, 2\% for debt \\
+Tax rate & Positive median effective rate capped at 35\% \\
+Tax fallback & 35\% before 2018, 21\% thereafter \\
+Working capital & Zero change \\
+Discount spread & WACC $-$ terminal growth $\geq 1.5$ pp \\
+Sensitivity grid & WACC $\pm1$ pp, terminal growth $\pm0.5$ pp \\
+\bottomrule
+\end{tabular*}\endgroup%
+\end{table}
+
+\textbf{Discounted cash flow.}
+Growth firms with short histories may have only a few annual growth observations. We compute each year-over-year change in trailing revenue from eight consecutive quarters. The initial rate $g_1$ is the median of up to four recent valid changes, subject to the limits in Table~\ref{tab:assumptions}. Let $M_0$ be trailing revenue per share and $g=0.025$ the terminal growth rate. For forecast years $j=1,\ldots,10$,
+\begin{equation}\label{eq:growth}
+ g_j=g+(g_1-g)2^{-(j-1)/5},\qquad M_j=M_{j-1}(1+g_j).
+\end{equation}
+This path halves the gap between initial and terminal growth every five years. The terminal assumption can still differ from the growth rate in year ten.
+
+Let $m$ be the median EBITDA margin over the latest four quarters. We estimate depreciation and amortization as a share of sales, $b$, from the median quarterly difference between EBITDA and operating margins. The capital spending ratio $c$ uses the magnitude of four quarters of spending divided by sales. We reject mixed signs in the spending series and require positive revenue and a positive median EBITDA margin. The upper limits for $m$, $b$, and $c$ are 1, 0.5, and 1, respectively, with a floor of zero.
+
+For tax rate $\tau$, annual free cash flow $F_j$ and the base for the terminal cash flow $F_*$ are
+\begin{equation}\label{eq:cash}
+ \begin{aligned}
+ F_j &= M_j[(m-b)(1-\tau)+b-c],\\
+ F_* &= M_{10}[(m-a)(1-\tau)-ag],\quad a=\min(b,c).
+ \end{aligned}
+\end{equation}
+The second line uses the FinRobot convention for steady-state reinvestment. It limits terminal depreciation to the smaller of the two ratios and allows net investment of $ag$ per dollar of sales. The tax fallback in Table~\ref{tab:assumptions} uses the year of the latest fiscal quarter when the median effective rate is missing or nonpositive.
+
+We estimate raw beta as the covariance of weekly stock and SPY returns divided by the variance of SPY returns, using up to 1,260 daily price rows. For raw beta above one we shrink it one-third of the way toward one. We then clip the result to obtain $\beta$. Let $r_f$ be the dated ten-year Treasury yield, $\ell$ the debt-to-capital ratio clipped to $[0,0.95]$, and $D$ interest-bearing debt less cash per share. The weighted average cost of capital (WACC) $\rho$ and the equity value per share are
+\begin{equation}\label{eq:dcf}
+ \begin{aligned}
+ \rho&=(1-\ell)(r_f+0.05\beta)+\ell(r_f+0.02)(1-\tau),\\
+ v_{\rm DCF}&=\sum_{j=1}^{10}\frac{F_j}{(1+\rho)^j}
+ +\frac{F_*(1+g)}{(\rho-g)(1+\rho)^{10}}-D.
+ \end{aligned}
+\end{equation}
+We discount at year-end and require a positive terminal cash flow, positive equity value, and the minimum discount spread in Table~\ref{tab:assumptions}. A three-by-three grid varies $\rho$ and $g$ around the base case. We hold the ten annual cash flows fixed, recompute terminal cash flow at each growth rate, and take the lowest and highest valid prices as the DCF bounds.
+
+\textbf{Historical EV/EBITDA.}
+We add net debt to equity value to obtain enterprise value (EV). From the filing versions retained at $t$, we identify distinct availability dates $u$ in the preceding five years. At each $u$ we use only records available by that date to reconstruct trailing EBITDA per share $B_u$. We pair the latest available balance sheet with a close $P_u$ no more than 14 days old. We retain events with $B_u>0$ and EV/EBITDA in $(0,100]$. If the resulting set $\mathcal H_t$ has at least eight dates, we use the sample quantile $Q_p$ to compute
+\begin{equation}\label{eq:ev}
+ v_{\rm EV}(p)=B_t Q_p\left(\left\{\frac{P_u+D_u}{B_u}\right\}_{u\in\mathcal H_t}\right)-D_t .
+\end{equation}
+We require positive current EBITDA and floor the lower price bound at zero.
+
+\textbf{Peer trailing P/E.}
+The price-to-earnings (P/E) method uses other index members in the same sector. The peer set $\mathcal P_{it}$ must include at least five firms with positive trailing earnings per share $E_k$ and P/E in $(0,200]$. For a firm with $E_i>0$,
+\begin{equation}\label{eq:pe}
+ v_{\rm PE}(p)=E_i Q_p\left(\left\{\frac{P_{kt}}{E_k}\right\}_{k\in\mathcal P_{it}}\right).
+\end{equation}
+For both multiples, $p=0.50$ gives the point estimate and $p=0.25,0.75$ give the bounds. The historical multiple compares a firm with its own past. The peer multiple can be computed when the firm's own record is too short for that comparison.
+
+\subsection{Median Aggregation}
+\label{sec:aggregate}
+Each method supplies a lower bound, a point estimate, and an upper bound. Algorithm 1 takes the median of each column separately. Since every valid row is ordered, the three medians satisfy $L_i\le V_i\le U_i$. With two methods each median is the arithmetic mean. The range combines changes in DCF assumptions with variation in observed multiples.
+
+\begin{figure}[!ht]
+\noindent\textbf{Algorithm 1} Estimate value as of the close on \(t\).\par\smallskip
+\begin{tabular}{@{}r@{\quad}p{\dimexpr\linewidth-1.5em\relax}@{}}
+\toprule
+1 & \textbf{for each} requested stock $i$ with a valid close \textbf{do} \\
+2 & \quad Compute DCF, historical EV/EBITDA, and peer P/E. \\
+3 & \quad Keep finite $(L,V,U)$ with $L\le V\le U$ and $V>0$. \\
+4 & \quad Set $k_i$ to the number of remaining triples. \\
+5 & \quad \textbf{if} $k_i=0$ \textbf{then continue}. \\
+6 & \quad Set $(L_i,V_i,U_i)$ to the three column medians. \\
+7 & \quad Compute $x_i,S_i$ by \eqref{eq:signal}. Store $k_i$ for the filter. \\
+8 & \quad Append the row $(i,V_i,L_i,U_i,x_i,S_i)$. \\
+9 & \textbf{return} the table of estimates. \\
+\bottomrule
+\end{tabular}
+\end{figure}
+
+The public function \texttt{value()} reports the six fields in Algorithm 1. The filter also checks $k_i$ because a narrow range can come from a single method.
+
+\subsection{Valuation-Based Portfolio Filtering}
+\label{sec:filter}
+For an absolute rule, we compare upside with a common threshold among candidates meeting the method and spread requirements. For a quantile rule we sort the $K$ eligible candidates by upside and remove the lowest $\lfloor\alpha K\rfloor$ for a fraction $\alpha$. We preserve input order for ties and remove none if $K<5$. A quantile rule can remove a stock even when all estimates of upside are positive.
+
+The rule selected in validation excludes exactly
+\begin{equation}\label{eq:screen}
+ R_t=\{i\in G_d:k_i=3,\ S_i\le2,\ x_i<-0.30\}.
+\end{equation}
+The computed upside must be strictly below $-30\%$. The spread test limits disagreement, but one estimate can still exceed the share price when the median falls below the cutoff.
+
+\begin{figure}[!ht]
+\noindent\textbf{Algorithm 2} Rebalance at the weekly open\par\smallskip
+\begin{tabular}{@{}r@{\quad}p{\dimexpr\linewidth-1.5em\relax}@{}}
+\toprule
+1 & Read monthly scores for $G_d$ and set $R_t=\varnothing$. \\
+2 & \textbf{if} portfolio B \textbf{then} apply Algorithm 1 and \eqref{eq:screen}. \\
+3 & At the open, form $H_d$ by \eqref{eq:selection} and size targets by \eqref{eq:execution}. \\
+4 & \textbf{for each} order, processing sales before purchases, \textbf{do} \\
+5 & \quad Skip orders without quotes or barred by trading limits. \\
+6 & \quad Limit buys to available cash. Fill and deduct costs. \\
+7 & Carry unsold shares and mark holdings at the close. \\
+\bottomrule
+\end{tabular}
+\end{figure}
+
+The filter in Algorithm 2 preserves the scores and order of the remaining candidates. If an excluded stock would have entered the portfolio, the next tradable stock can take its place. Removing only stocks outside the original tradable top ten leaves the target list unchanged. Even when only one stock changes, normalizing the sizing scores again can change several target weights.
+
+\section{Performance Analysis}
+\label{sec:analysis}
+
+\subsection{Estimation Robustness and Statistical Reliability}
+\label{sec:reliability}
+\textit{One estimate can change the decision without moving the median.}
+Fix two positive estimates $u\le v$ and let the third be $y>0$. Then
+\begin{equation}\label{eq:robust}
+ \operatorname{median}(u,v,y)=\min\{v,\max\{u,y\}\}.
+\end{equation}
+The median stays between $u$ and $v$ however far $y$ moves. The spread condition has a different sensitivity. The three values meet $S_i\le2$ precisely when $v\le2u$ and $v/2\le y\le2u$. To see this, each pair must be within a factor of two. The largest lower bound on $y$ comes from $v$, and the smallest upper bound comes from $u$. Thus an extreme estimate can prevent an exclusion even when it has stopped moving the median.
+
+\textit{Ranks and price levels.}
+Suppose all valid values at a given date are multiplied by the same $\lambda>0$ with prices and method availability held fixed. The spread is unchanged and estimated upside becomes
+\begin{equation}\label{eq:rescale}
+ x_i'=\lambda(1+x_i)-1.
+\end{equation}
+This transformation preserves every rank and hence every quantile exclusion. Yet a stock with three valid estimates and $S_i\le2$ satisfies the absolute exclusion condition exactly when $\lambda<0.70/(1+x_i)$. A ranking statistic can be identical for two sets of estimates that produce different portfolios. This is one reason to test the rule directly.
+
+\textit{Reliability of the ranking.}
+\begingroup
+\setlength{\abovedisplayskip}{4pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{4pt plus 1pt minus 1pt}
+Let $t_m$ be the last trading session before month $m$. For each nominal horizon $h$ of 63, 126, or 252 sessions, $t_m+h$ denotes the endpoint assigned by the evaluator. Among the 20 highest-ranked growth stocks in the dated universe, let $\mathcal I_{mh}$ contain those with an estimate and positive adjusted closes $p$ on both required dates. The first trading day of month $m$ determines the evaluation period. We compute the monthly rank information coefficient (Rank IC) as
+\begin{equation}\label{eq:ic}
+ I_{mh}=\operatorname{Spearman}_{i\in\mathcal I_{mh}}
+ \left(x_{i,t_m},\frac{p_{i,t_m+h}}{p_{i,t_m}}-1\right).
+\end{equation}
+The evaluator omits missing endpoints and gives each month with a defined correlation equal weight in $\bar I_h$. A month enters the mean only with at least five usable pairs and variation in both ranks.
+
+Consecutive monthly observations share much of the forward return window. Treating them as independent can overstate precision. For $n$ usable months, let $u_m=I_{mh}-\bar I_h$. One way to account for dependence is the Newey--West variance estimator with Bartlett weights~\cite{neweyWest1987},
+\begin{equation}\label{eq:hac}
+ \widehat{\operatorname{Var}}(\bar I_h)=
+ \frac{\displaystyle\sum_{m,k}u_m u_k
+ \left(1-\frac{|m-k|}{L+1}\right)_+}{n(n-1)} .
+\end{equation}
+Here $(a)_+=\max(a,0)$, $|m-k|$ counts calendar months, and $L$ is the lag limit. Equation~\eqref{eq:hac} requires the monthly correlations in date order. Table~\ref{tab:reliability} reports the evaluator's $t$-statistics, which use the sample standard deviation of the monthly correlations.\par\endgroup
+
+\subsection{Computation and Trading Costs}
+\label{sec:cost}
+\textit{Work per decision.}
+Once the method estimates are available, aggregation takes constant work per stock because there are at most three triples. With $N$ candidates and $K$ eligible stocks, the absolute screen takes $O(N)$ time. Sorting for the quantile rule raises this to $O(N+K\log K)$. The list of decisions takes $O(N)$ space.
+
+These bounds exclude data preparation. For $M$ firms in the peer universe, the implementation checks a membership and sector mask of length $M$ for each candidate. That step alone takes $O(NM)$ comparisons before calculating peer quantiles. The historical method also rebuilds the visible quarters at each filing event. For a firm with $f$ stored quarters and $e$ filing events in the window, these checks take $O(ef)$ row comparisons, plus sorting. The DCF uses a fixed forecast length and grid size. The data layer caches membership by date, and validation reuses weekly valuations across rules. These savings do not remove the need to update prices and peer multiples at a new cutoff.
+
+\textit{Portfolio turnover.}
+Let $D_j^{\rm tr}$ be the total dollar value of purchases and sales on session $j$. For the $T+1$ recorded closes, annual gross turnover is
+\begin{equation}\label{eq:costs}
+ \mathcal T=\frac{252\sum_{j=0}^T D_j^{\rm tr}}{\sum_{j=0}^T W_j}.
+\end{equation}
+Replacing one stock with another generates both a sale and a purchase. Turnover can therefore rise even if the portfolio invests the same share of its capital.
+
+\section{Performance Evaluations}
+\label{sec:eval}
+
+\setlength{\dbltextfloatsep}{14pt plus 2pt minus 4pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 3pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\subsection{Experiment Setup}
+Table~\ref{tab:setup} lists the data sources and evaluation periods. The files extend into November 2026, while the last test portfolio date is October 9. We used the supplied monthly stock scores, quarterly filings, historical index membership, adjusted prices and market series. The original experiments used Python 3.12.14.
+
+\begin{table}[!ht]
+\caption{Source files and evaluation periods.}
+\label{tab:setup}
+\centering
+\begingroup\footnotesize\setlength{\tabcolsep}{2pt}%
+\renewcommand{\arraystretch}{1.16}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Source & Rows & Last date \\
+\midrule
+Quarterly filings (FMP) & 27,118 & 2026-11-06 \\
+Index snapshots & 567 & 2026-11-09 \\
+Adjusted prices (FMP) & 1,212,528 & 2026-11-06 \\
+Market series (FMP) & 35,372 & 2026-11-06 \\
+DGS10 (FRED) & 16,197 & 2026-11-05 \\
+Monthly stock scores & 60,326 & 2026-11-01 \\
+\midrule
+Period & Filters & Evaluation dates \\
+\midrule
+Development & 9 & 2017-01-03 to 2021-12-31 \\
+Validation & 6 & 2022-01-03 to 2023-12-29 \\
+Test & 1 & 2024-01-02 to 2026-10-09 \\
+\bottomrule
+\end{tabular*}\endgroup%
+\end{table}
+
+\begin{table*}[t]
+\caption{Portfolio performance. }
+\label{tab:portfolios}
+\centering
+\begingroup\footnotesize\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrrr@{}}
+\toprule
+Period & Portfolio & Total return (\%) & CAGR (\%) & Ann. volatility (\%) & Sharpe & Max. drawdown (\%) & Calmar & Turnover ($\times$) \\
+\midrule
+Development & Selection (A) & $226.02$ & $26.71$ & $28.26$ & $0.980$ & $-32.99$ & $0.810$ & $10.48$ \\
+ & Filter (B) & $213.39$ & $25.71$ & $27.94$ & $0.959$ & $-33.17$ & $0.775$ & $11.30$ \\
+ & Risk engine & $127.75$ & $17.93$ & $19.74$ & $0.934$ & $-20.90$ & $0.858$ & $10.23$ \\
+\midrule
+Validation & Selection (A) & $-6.24$ & $-3.20$ & $28.44$ & $0.028$ & $-42.52$ & $-0.075$ & $9.71$ \\
+ & Filter (B) & $-5.53$ & $-2.83$ & $28.74$ & $0.044$ & $-42.13$ & $-0.067$ & $10.09$ \\
+ & Risk engine & $3.79$ & $1.89$ & $18.24$ & $0.194$ & $-27.70$ & $0.068$ & $7.88$ \\
+\midrule
+Test & Selection (A) & $167.33$ & $42.84$ & $31.14$ & $1.301$ & $-30.53$ & $1.403$ & $12.88$ \\
+ & Filter (B) & $159.23$ & $41.25$ & $30.88$ & $1.273$ & $-30.83$ & $1.338$ & $14.68$ \\
+ & SPY & $70.12$ & $21.25$ & $15.50$ & $1.320$ & $-18.76$ & $1.133$ & --- \\
+ & QQQ & $89.31$ & $26.04$ & $20.78$ & $1.218$ & $-22.77$ & $1.144$ & --- \\
+\bottomrule
+\end{tabular*}\endgroup
+\end{table*}
+
+Both portfolios trade at the opening price under the same transaction costs and order restrictions. A non-exit order is skipped when its value is below both \$1,000 and 3\% of opening equity. A position held for fewer than five sessions can be sold in full but not reduced in part. We hold the timing multiplier at one. Differences in holdings and trading activity can therefore arise only from the valuation screen and the orders that follow.
+
+We examined nine filters in development and shortlisted six for validation. The shortlist included three price cutoffs, two quantile fractions, and one rule with stricter requirements for the number and spread of estimates. The DCF growth cap and median aggregation were fixed before validation. Appendix~\ref{app:sensitivity} reports all the choices. We applied \eqref{eq:objective} once and evaluated only the selected filter in the test period.
+
+Monthly return windows follow the course evaluator's session convention. The nominal 63-, 126-, and 252-session windows had median realized lengths of 40, 103, and 229 SPY sessions in the test period, because the evaluator indexed a longer price table with SPY-calendar positions. We omit right-censored returns when the required endpoint falls beyond the available evaluation window.
+
+\textbf{Compared Algorithms.}
+We compare the filter (B) with selection alone (A), SPY and QQQ. Sector P/E is the simple valuation benchmark. Two additional comparisons address trading costs and exposure. Our ideal reference is a frictionless portfolio with the same trades. The state-of-the-art benchmark uses the supplied six-factor risk engine to adjust A's weekly exposure in development and validation.
+
+\textbf{Performance Metrics.}
+We report portfolio performance using the measures in Section~\ref{sec:signal}. We evaluate monthly valuations by Rank IC and by the share of observed future prices that fall within $[L_i,U_i]$. Trade counts and annual turnover measure how much buying and selling the filter induces.
+
+\subsection{Main Empirical Results}
+\label{sec:results}
+\textit{Did the filter improve the portfolio?}
+Selection alone earned 167.33\% over the test period. Adding the filter reduced the net return to 159.23\%, a shortfall of 8.10 percentage points (Table~\ref{tab:portfolios}). Annualized volatility fell by 0.26 percentage points, too little to offset the decline in average daily return. The Sharpe ratio fell from 1.301 to 1.273. The filtered portfolio also had a slightly deeper drawdown and a lower Calmar ratio.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/portfolio.png}
+\caption{Cumulative test returns and drawdowns.}
+\label{fig:portfolio}
+\end{figure}
+
+The two portfolios followed similar paths through much of the test period (Fig.~\ref{fig:portfolio}). B gained ground in 2025 and fell behind A in 2026. The screen offered little protection when prices fell.
+
+Both portfolios earned more than SPY and QQQ. SPY had the highest test Sharpe ratio at 1.320. These market benchmarks provide context for portfolio performance. The return difference between B and A isolates the effect of the valuation filter.
+
+
+\textit{B had a narrow advantage in validation.}
+B lost 5.53\% in validation, compared with a loss of 6.24\% for A. Its
+Sharpe ratio of 0.044 was the highest among the six filters. Both
+portfolios kept holding DISCK at its last available price after its
+final quote, with different weights (Appendix~\ref{app:dates}). We
+therefore cannot say whether the six filters would have ranked the same
+way without that stale position.
+
+The risk engine earned 127.75\% in development and 3.79\% in validation. It reduced maximum drawdown in both periods, but its Sharpe ratio exceeded A's only in validation. A and B hold the exposure policy fixed to isolate the filter's effect.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\linewidth]{figures/rank_ic.png}
+\caption{Mean monthly Rank IC.}
+\label{fig:ic}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/coverage.png}
+\caption{DCF valuation outcomes in development.}
+\label{fig:coverage}
+\end{figure*}
+
+\textit{Estimated upside did not rank future returns consistently.}
+The model valued 620 of 680 test candidate-months. Mean Rank IC changed sign at every horizon (Fig.~\ref{fig:ic}). At 63, 126 and 252 sessions, it was $-0.118$, $-0.063$ and $-0.033$ in development and $-0.042$, $-0.087$ and $-0.080$ in validation. In the test period, the corresponding means were $+0.019$, $+0.082$ and $+0.070$.
+
+\begin{table}[!ht]
+\caption{Test Rank IC and reported $t$-statistics}
+\label{tab:reliability}
+\centering
+\begingroup\footnotesize
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Nominal horizon (sessions) & Months & Rank IC & $t$-stat \\
+\midrule
+63  & 32 & $+0.019$ & $+0.45$ \\
+126 & 29 & $+0.082$ & $+1.99$ \\
+252 & 23 & $+0.070$ & $+1.96$ \\
+\bottomrule
+\end{tabular*}\endgroup
+\end{table}
+
+The strongest test correlation occurred at 126 sessions (Table~\ref{tab:reliability}). The longer horizons rest on small, right-censored samples. At 252 sessions, only 23 months contributed to the mean. Overlapping returns further limit what the reported $t$-statistics tell us about the persistence of the signal.
+
+Of the 620 test valuations, 408 had a reported 252-session endpoint and 212 were right-censored. The price fell inside the valuation range in 104 of the 408 cases (25.49\%). Coverage was higher in development and validation (Table~\ref{tab:range}). The bounds describe valuation scenarios and carry no fixed probability of containing the future price.
+
+The monthly ranking can improve even if the filter hurts returns. Some highly ranked stocks never enter the portfolio. When a holding does change, the return depends on the replacement stock, the new weights and the cost of trading.
+
+\subsection{Ablation and Robustness Analysis}
+\label{sec:ablation}
+\textit{Availability and disagreement.}
+Of 1,200 development requests, 448 failed the DCF input checks (Fig.~\ref{fig:coverage}). In 364 of those cases, the firm had too few quarters of financial history. The engine received the remaining 752 requests, returned 626 valuations and rejected 126.
+
+The most common reason for rejection was a narrow gap between the discount rate $\rho$ and terminal growth $g$. When $\rho-g$ is small, the terminal value in \eqref{eq:dcf} is sensitive to small changes in either rate. The spread in \eqref{eq:signal} measures how far the available estimates differ from one another.
+
+\textit{Alternative estimators.}
+In the development comparison, the mean and median valued the same 947 candidate-months. The median had a less negative Rank IC at 63 and 126 sessions, while the mean performed slightly better at 252 sessions (Table~\ref{tab:paired}). We retained the median because a single extreme DCF estimate can pull the mean far from the other estimates.
+
+\textit{Filter design.}
+In development, the selected rule excluded 603 candidate-weeks and earned 213.39\%. Excluding the bottom 10\% instead removed 164 and earned 210.94\%. Both trailed A's 226.02\%. The validation quantile rules also changed eligibility, so they cannot isolate the effect of the cutoff.
+
+\begin{table}[!ht]
+\caption{Weekly screening under the selected rule.}
+\label{tab:screening}
+\centering
+\begingroup\footnotesize
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Period & Candidate-weeks & Eligible & Excluded \\
+\midrule
+Development & 24,829 & 2,228 & 603 \\
+Validation & 11,169 & 2,469 & 357 \\
+Test & 16,307 & 5,488 & 1,022 \\
+\bottomrule
+\end{tabular*}\endgroup
+\end{table}
+
+\textit{Trading activity.}
+Under the selected rule, candidates needed three valid estimates with a spread of at most two (Table~\ref{tab:screening}). The eligible share of candidate-weeks rose from 8.97\% in development to 22.11\% in validation and 33.65\% in testing. Of 16,307 test candidate-weeks, 5,488 were eligible and 1,022 crossed the price cutoff.
+
+The filter increased test trades from 704 to 790. Annual turnover, measured by \eqref{eq:costs}, rose from 12.88 to 14.68 times average equity. B incurred \$527.02 more in modeled trading costs than A.
+
+\textit{Frictionless comparison.}
+We add back one basis point of commission and five of slippage on every purchase and sale in \eqref{eq:execution}. We hold the trades fixed and leave the savings in cash at zero interest. Each return starts at the first close of its own equity series.
+
+Removing costs narrowed B's test shortfall by 0.543 percentage points, leaving a gap of 7.555 points. The sign of the gap stayed the same in all three periods (Table~\ref{tab:frictionless}). This comparison cannot predict how reinvesting the savings would change later orders.
+
+\section{Conclusions}
+\label{sec:conclusion}
+In this paper, we have tested whether a valuation filter improves a growth portfolio that already uses financial ratios to rank stocks. We adapted three valuation methods to dated inputs and required stronger evidence to exclude a stock than to report a value. The selected rule reduced cumulative test return by 8.10 percentage points and increased turnover.
+
+For this universe and period, the evidence favors keeping the original ranking. A prospective test should measure whether each replacement earns enough to cover the cost of switching. It should record both stocks, their target weights, and the trades induced by each exclusion. That record would make it possible to distinguish poor replacement choices from the cost of changing the rest of the portfolio.
+
+\raggedbottom
+\clearpage
+\appendices
+\section{Information Dates and Missing Prices}
+\label{app:dates}
+The data interface checks both the fiscal quarter end and the filing's availability date. When both the acceptance date and the filing date are absent, the interface uses a quarter-specific lag of about 60 to 63 days. It hides forward returns and later price fields. The data do not preserve every superseded filing, so the historical record can be incomplete.
+
+The filing audit found no future-dated rows, duplicate firm-quarters or exposed forward fields. The number of index members with four visible quarters rose from 35 of 530 at the start of development to 524 of 531 at the end. Even then, 191 members had no price observations under their recorded tickers.
+
+The test portfolio ends on October 9, 2026, while the price history extends through November 6. The evaluator checks whether a full window is available in that history. At 252 sessions, 212 test valuations were right-censored. Of the 408 observed prices, 104 fell inside the valuation range.
+
+A missing opening price prevents a trade in the affected stock. The simulator carries the last available close when valuing an unsold holding. In validation, DISCK remained at \$24.42 and the number of holdings sometimes reached eleven. The saved data did not supply a successor price under that ticker. The comparison retains the recorded positions throughout.
+
+\section{Rule Selection and Sensitivity}
+\label{app:sensitivity}
+\begin{table}[!ht]
+\centering
+\caption{Filter comparisons.}
+\label{tab:rules}
+\begingroup\footnotesize\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+ & & & \multicolumn{2}{c}{Development} & \multicolumn{2}{c}{Validation} \\
+\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Rule & $k_{\min}$ & $S_{\max}$ & Ret. (\%) & Sharpe & Ret. (\%) & Sharpe \\
+\midrule
+$-20\%$ & 2 & 3 & $178.68$ & $0.874$ & $-9.92$ & $-0.050$ \\
+$-30\%$ & 2 & 3 & $198.83$ & $0.922$ & $-8.50$ & $-0.017$ \\
+$-40\%$ & 2 & 3 & $177.07$ & $0.867$ & $-9.88$ & $-0.045$ \\
+$-20\%$ & 2 & 2 & $179.44$ & $0.873$ & --- & --- \\
+$-20\%$ & 3 & 3 & $198.33$ & $0.926$ & --- & --- \\
+{\bfseries\boldmath $-30\%$} & {\bfseries\boldmath 3} & {\bfseries\boldmath 2} & {\bfseries\boldmath $213.39$} & {\bfseries\boldmath $0.959$} & {\bfseries\boldmath $-5.53$} & {\bfseries\boldmath $0.044$} \\
+Bottom 10\% & 2 & 3 & $190.62$ & $0.904$ & $-11.66$ & $-0.083$ \\
+Bottom 20\% & 2 & 3 & $183.11$ & $0.884$ & $-13.10$ & $-0.109$ \\
+Bottom 10\% & 3 & 2 & $210.94$ & $0.949$ & --- & --- \\
+\bottomrule
+\end{tabular*}\endgroup
+\end{table}
+
+Table~\ref{tab:rules} reports the minimum method count $k_{\min}$ and maximum spread $S_{\max}$ for each rule. At the same $-30\%$ cutoff, tightening both requirements improved development return from 198.83\% to 213.39\%. It also reduced exclusions from 1,798 to 603. No rule exceeded A's development Sharpe ratio. All six shortlisted rules were active in validation. The selected rule had the highest validation Sharpe ratio. 
+
+\begin{table}[!ht]
+\centering
+\caption{DCF sensitivity to the equity risk premium (ERP) in development.}
+\label{tab:premium}
+\begingroup\footnotesize\setlength{\tabcolsep}{1.7pt}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrl@{}}
+\toprule
+ERP & Valid & \shortstack[r]{Median fair\\value / price} & \shortstack[r]{Paired median\\change} & Eligibility effect \\
+\midrule
+4\% & 555 & 2.062 & $+29.77\%$ & 72 lost, 1 gained \\
+5\% & 626 & 1.640 & Reference & Reference \\
+6\% & 653 & 1.360 & $-19.08\%$ & 0 lost, 27 gained \\
+\bottomrule
+\end{tabular*}\endgroup
+\end{table}
+
+The equity premium affects both the level and availability of DCF estimates (Table~\ref{tab:premium}). At a 4\% premium, the median increase in fair value among stocks valued in both cases was 29.77\%. The lower premium narrowed the gap between the discount rate and terminal growth, so fewer stocks passed the DCF checks.
+
+\begin{table}[!ht]
+\centering
+\caption{Development Rank IC and range coverage}
+\label{tab:paired}
+\begingroup\footnotesize\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Rank IC} & Coverage \\
+\cmidrule(lr){2-4}\cmidrule(l){5-5}
+Aggregation & 63 & 126 & 252 & 252 \\
+\midrule
+Mean   & $-0.137$ & $-0.090$ & $-0.075$ & 31.9\% \\
+Median & $-0.129$ & $-0.079$ & $-0.081$ & 32.8\% \\
+\bottomrule
+\end{tabular*}\endgroup
+\end{table}
+
+Table~\ref{tab:paired} uses only returns with endpoints on or before December 31, 2021. Figure~\ref{fig:ic} reports the evaluator's development series, which allows later prices. At 63 sessions, for example, the median estimate has a Rank IC of $-0.129$ in the aggregation comparison and $-0.118$ in the figure.
+
+The sector P/E benchmark valued 900 of 1,200 development candidate-months. Under the same endpoint convention as Fig.~\ref{fig:ic}, its 63-session Rank IC was $-0.129$. This matches the median row of Table~\ref{tab:paired} after rounding, but the two estimates come from different models and samples.
+
+
+\begin{table}[!ht]
+\centering
+\caption{Valuation range coverage.}
+\label{tab:range}
+\begingroup\footnotesize
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+& & \multicolumn{2}{c@{}}{Nominal horizon of 252 sessions} \\
+\cmidrule(l){3-4}
+Period & Valued & In range & Coverage (\%) \\
+\midrule
+Development & 947/1,200 & 318/947 & 33.6 \\
+Validation & 441/480 & 99/236 & 41.9 \\
+Test & 620/680 & 104/408 & 25.49 \\
+\bottomrule
+\end{tabular*}\endgroup
+\end{table}
+
+Table~\ref{tab:range} uses the development series shown in Fig.~\ref{fig:ic}. Validation windows end by December 29, 2023. The test evaluator excludes right-censored observations from the denominator.
+
+\section{Reproducibility}
+\label{app:repro}
+The test log records two commands, each run once. The first evaluates the monthly valuations and the second compares the portfolios at full exposure.
+\begin{quote}\footnotesize\ttfamily
+python evaluate\_valuation.py -{}-period test\\
+python run\_portfolio.py -{}-period test \textbackslash{}\\
+\hspace*{1em}-{}-ablation -{}-timing full
+\end{quote}
+The final software check reported nine passes, one warning and no failures. The warning from \texttt{check\_submission.py} refers to the two entries in the test log.
+
+\begin{table}[!ht]
+\centering
+\caption{Cumulative return gaps ($B-A$).}
+\label{tab:frictionless}
+\begingroup\footnotesize\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Period & Net & Frictionless & Cost effect \\
+\midrule
+Development & $-12.633$ & $-12.202$ & $-0.431$ \\
+Validation & $+0.712$ & $+0.754$ & $-0.042$ \\
+Test & $-8.098$ & $-7.555$ & $-0.543$ \\
+\bottomrule
+\end{tabular*}\endgroup
+\end{table}
+
+\newpage
+\textbf{Frictionless}
+The script \texttt{frictionless.py} reads the saved trades and
+closing balances. The development comparison uses the selected rule from
+the grid in Table~\ref{tab:rules}.
+
+\textbf{Risk engine.}
+The script \texttt{risk\_engine.py} uses the original stock scores and limits all inputs to December 29, 2023. The six factors are implied volatility, the yield curve, credit spreads, momentum, market breadth and news. The engine scales exposure using a 16\% volatility target and 20 sessions of SPY returns. 
+
+\newpage
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}
