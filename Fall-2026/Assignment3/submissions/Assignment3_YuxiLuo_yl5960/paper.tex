@@ -1,0 +1,752 @@
+% Main file for pdfLaTeX and BibTeX. All sections and tables are inline.
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsfonts,algorithmic,algorithm}
+\usepackage{graphicx,booktabs,cite,tikz}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{proposition}{Proposition}
+\newtheorem{assumption}{Assumption}
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\IC}{\mathrm{IC}}
+\begin{document}
+\title{Grounded in Evidence and in Time: Auditing LLM Equity Research and Testing a Point-in-Time Valuation Filter for Growth Portfolios}
+
+\author{
+  \IEEEauthorblockN{Yuxi Luo (yl5960)}
+  \IEEEauthorblockA{
+    Department of Statistics, Columbia University\\
+    New York, NY, USA\\
+    Email: yl5960@columbia.edu
+  }
+}
+
+\maketitle
+
+\begin{abstract}
+Investors use equity research to interpret company results and select stocks.
+A report can quote the right figure for the wrong year, and a valuation screen may duplicate information already used to rank stocks.
+In this paper, we propose a novel scheme that assesses factual reliability and investment value separately.
+We label each figure in the writer's evidence by fiscal period and reporting status and restrict portfolio inputs to data visible at each decision date.
+First, errors in reporting status or fiscal period accounted for 53 of the 79 contradictions in our audit of FinRobot.
+Secondly, across ten companies, labelling reduced the contradiction rate from 16.3\% to 1.9\%, while adding a verifier brought it to 1.3\%, a further change within sampling error.
+Thirdly, the valuation filter reduced volatility in all three periods, but the Sharpe ratio after costs fell in development and test and rose only slightly in validation.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Equity valuation, large language models, factual grounding, point-in-time backtesting, look-ahead bias, rank IC
+\end{IEEEkeywords}
+
+\section{Introduction}
+\label{sec:intro}
+FinRobot's table for NVIDIA listed fiscal 2026 twice, once as a reported year (2026A) and once as a forecast year (2026E). A large language model (LLM) could copy a figure exactly and still misrepresent what NVIDIA had earned. Financial language models such as FinGPT and BloombergGPT support question answering~\cite{yang2023fingpt,wu2023bloomberggpt}. FinRobot agents draft equity reports~\cite{yang2024finrobot,zhou2024finrobotequity}, and investment systems can use valuations to screen stocks~\cite{yang2026finrlx}. A claim must be supported by evidence available on the report date. An investment rule must improve on the existing strategy after trading costs using only information available at each decision. Factual reliability alone does not guarantee that improvement. We ask three questions. \textbf{(RQ1)} How reliable are the numerical claims and valuation assumptions in LLM-generated equity research? \textbf{(RQ2)} Can evidence labelling and date-aware verification improve factual grounding? \textbf{(RQ3)} Does a point-in-time valuation filter improve the risk-adjusted performance of a growth-stock portfolio?
+
+% ===== figures / findings =====
+% Values in panel A use pooled claims (tables/grounding.tex).
+% Panel B subtracts the published three-decimal Sharpe ratios
+% in tables/main_results.tex and tables/test_results.tex.
+\begin{figure}[!t]
+\centering
+\definecolor{studyA}{HTML}{254F82}
+\definecolor{studyB}{HTML}{006B62}
+\definecolor{hairline}{HTML}{B6C4CD}
+\begin{tikzpicture}[x=\linewidth,y=1pt, every node/.style={inner sep=0pt,font=\sffamily\footnotesize},lab/.style={anchor=west},num/.style={anchor=east,font=\sffamily\footnotesize\bfseries},head/.style={anchor=west,font=\sffamily\small\bfseries}]
+\node[head,text=studyA] at (0,0) {A \quad Claims contradicting the evidence};
+\foreach \labeltext/\rate/\y in {Original prompt/16.3/-16,Verifier only/5.7/-29,Labels only/1.9/-42,Labels and verifier/1.3/-55}{
+  \node[lab] at (0,\y) {\labeltext};
+  \fill[studyA] (.34,\y-3) rectangle ({.34+.029*\rate},\y+3);
+  \node[num,text=studyA] at (.994,\y) {\rate\%};
+}
+\draw[hairline] (.34,-10) -- (.34,-61);
+\draw[hairline] (0,-68) -- (1,-68);
+\node[head,text=studyB] at (0,-80) {B \quad Change in Sharpe ratio after costs};
+\foreach \labeltext/\delta/\y in {Development/-0.134/-96,Validation/+0.024/-109,Test/-0.290/-122}{
+  \node[lab] at (0,\y) {\labeltext};
+  \fill[studyB] (.735,\y-3) rectangle ({.735+1.35*(\delta)},\y+3);
+  \node[num,text=studyB] at (.994,\y) {$\delta$};
+}
+\draw[black!70] (.735,-89) -- (.735,-128);
+\node[anchor=north] at (.735,-130) {0};
+\end{tikzpicture}
+\caption{Two independent comparisons. (A) Contradictions as a share of all claims across ten companies in the four-condition experiment. (B) Sharpe ratio of the filtered portfolio minus that of selection alone. Neither portfolio uses the generated reports.}
+\label{fig:findings}
+\end{figure}
+% ===== End figures/findings =====
+
+Studies of return prediction~\cite{lopezlira2023chatgpt} and look-ahead bias~\cite{glasserman2023lookahead} tell us little about which claims a report's sources support. General factuality checks~\cite{min2023factscore,manakul2023selfcheck,dhuliawala2024cove} leave fiscal periods and reporting status to the application. Valuation ratios have predicted returns in broad samples~\cite{fama1992cross,lakonishok1994contrarian}, with considerable variation over time~\cite{arnott2021value}. Our selector already uses five valuation ratios. We therefore need to check how each report interprets the figures and test separately whether a second screen adds value.
+
+FinRobot presented reported results as forecasts or guidance in 31 of 79 contradictions and assigned past growth rates to future years in 22. We targeted both errors with labels before generation and verification afterwards. On five companies held out from design, the two changes together reduced the contradiction rate from 16.6\% to 1.3\%. In a separate backtest, we held data access, execution rules and costs fixed. The filter excluded a stock only when at least two methods supplied estimates and its price exceeded them all. Neither portfolio used generated reports.
+
+In this paper, we propose a novel evaluation scheme that tests the reliability of financial claims and the incremental value of a valuation filter (Fig.~\ref{fig:findings}).
+The scheme links claims to financial evidence and makes disagreements among valuation methods visible.
+First, our audit found that 17.7\% of 345 claims in FinRobot's default drafts contradicted the evidence and that its default valuation reduced to about 10.84 times FY+3 EBITDA per share.
+Secondly, in a separate $2\times2$ experiment on ten companies, labelling reduced the contradiction rate from 16.3\% to 1.9\%, with an uncertain further reduction to 1.3\% after verification.
+Thirdly, the filter reduced volatility in all three periods but raised Sharpe only in validation ($+0.024$), with declines in development ($-0.134$) and test ($-0.290$).
+
+The remainder of this paper is organized as follows. Section~\ref{sec:related} reviews related work. Section~\ref{sec:model} formulates the problem. Section~\ref{sec:solution} describes the proposed scheme. Section~\ref{sec:analysis} examines timing, precision and cost. Section~\ref{sec:eval} reports the results, and Section~\ref{sec:conclusion} concludes.
+\section{Related Works}
+\label{sec:related}
+
+Existing works on reliable AI-assisted equity research and valuation can be broadly classified into three categories: LLMs for financial analysis, methods for detecting and correcting factual errors in generated text, and fundamental valuation strategies together with the procedures used to backtest them.
+
+The first category uses LLMs to interpret financial data and text. FinGPT~\cite{yang2023fingpt} and BloombergGPT~\cite{wu2023bloomberggpt} address tasks such as sentiment analysis and financial question answering. FinRobot agents collect financial data, analyse fundamentals and write reports~\cite{yang2024finrobot,zhou2024finrobotequity}. Tests of return prediction from headlines~\cite{lopezlira2023chatgpt} risk look-ahead bias if training data include later outcomes~\cite{glasserman2023lookahead}. Even unbiased return estimates reveal little about which claims the evidence supports or how a target price was chosen.
+
+The second category checks generated text against an external source, alternative samples from the same model or answers to verification questions. FActScore~\cite{min2023factscore} breaks a response into atomic claims and measures the proportion supported by a knowledge source. SelfCheckGPT~\cite{manakul2023selfcheck} detects inconsistencies among sampled responses without consulting an external database. Chain-of-Verification~\cite{dhuliawala2024cove} plans verification questions, answers them independently and revises the draft. A financial claim also requires checking the fiscal year and reporting status, even when the number matches the table. An LLM judge may also favour longer answers or outputs from its own model family~\cite{zheng2023judge}, a concern when the writer and judge use the same model.
+
+The third category builds on evidence that valuation ratios are associated with subsequent returns~\cite{fama1992cross,fama1993common}. Asness et al.~\cite{asness2013value} document a negative correlation between value and momentum returns across several asset classes. This relationship matters here because our selector uses both valuation ratios and price momentum. At the firm level, the accuracy of multiples-based valuations depends partly on the choice of peers~\cite{alford1992pe,bhojraj2002peer}. Kaplan and Ruback~\cite{kaplan1995dcf} compare discounted cash flow estimates with observed transaction values. Backtests are susceptible to data snooping~\cite{lo1990snooping}, multiple testing~\cite{harvey2016cross} and survivorship bias~\cite{brown1992survivorship}. Much of the return evidence covers broad cross-sections over long periods. It remains unclear whether an additional valuation screen improves a growth portfolio of at most ten stocks, rebalanced weekly as filings become available.
+
+% ===== System Model =====
+\section{System Model and Problem Formulation}
+\label{sec:model}
+\subsection{Notations}
+We use calligraphic letters for sets, italic letters for scalars and bold lowercase letters for vectors. Table~\ref{tab:notation} summarises the notation. We divide the portfolio sample into development (3 January 2017 to 31 December 2021), validation (3 January 2022 to 29 December 2023) and test (2 January 2024 to 9 October 2026).
+
+\begin{table}[!t]
+\centering
+\caption{Notation for the two experiments.}
+\label{tab:notation}
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}l p{0.745\columnwidth}@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$t,\tau_t$ & Rebalance session and preceding trading session\\
+$\F_\tau$ & Information available at the close of session $\tau$\\
+$\mathcal U_\tau$ & Index members from the latest available snapshots\\
+$\mathcal S_t$ & Ordered list of stocks scored by the selector\\
+$\mathcal G_t$ & Top $K=25$ eligible growth candidates\\
+$\mathcal H_t$ & Portfolio holdings, $|\mathcal H_t|\leq N=10$\\
+$\mathcal E_m$ & Top $J=20$ growth candidates at the start of month $m$\\
+$\mathcal E^*_{m,h}$ & Subset with a valuation and an $h$-session return\\
+$P_{i,s}$ & Adjusted closing price of stock $i$ on session $s$\\
+$x_{i,q}$ & Per-share fundamentals for quarterly row $q$\\
+$d_{i,q},k_{i,q}$ & Quarter date and date the row becomes known\\
+$\kappa_{i,q},\bar\kappa_{i,q}$ & Raw and smoothed share-basis factors\\
+$\mathcal M_{i,\tau}$ & Methods with a valid fair value for stock $i$\\
+$V^m_{i,\tau},V_{i,\tau}$ & Estimate from method $m$ and median estimate\\
+$\mu_{i,\tau}$ & Mispricing relative to the adjusted closing price\\
+$R_t,\mathbf w_t$ & Exclusions from $\mathcal G_t$ and target portfolio weights\\
+$c,b$ & Trading cost rate and cash buffer\\
+$\Omega$ & Set of executed trades\\
+$\rho_S,\overline{\IC}_h$ & Spearman correlation and mean rank IC at horizon $h$\\
+$E_i,\ell(E_i)$ & Original and labelled evidence for company $i$\\
+$E_i^v$ & Evidence supplied to the verifier\\
+$v(c)$ & Verdict on claim $c$ (supported, unsupported or contradicted)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{System Model}
+\emph{Pipeline A (report generation).}
+FinRobot builds a set of tables $E_i$ for company $i$ from Financial Modeling Prep (FMP) data. The writer generates section $s$ in one call, $y_{i,s}=f(\pi_s(E_i))$, where $\pi_s$ constructs the prompt. The labelled condition replaces $E_i$ with $\ell(E_i)$. In the default workflow, a second stage uses \texttt{gpt-4o-mini} to rewrite two sections. Analyst consensus supplies the front-page target price. The internal valuation engine produces a separate estimate.
+
+When verification is enabled, the revised section is $y'_{i,s}=g(y_{i,s},E_i^v)$. Under C0+V, $E_i^v$ consists of the original tables, the report date and reading notes. Under C1+V it is the complete labelled prompt $\ell(E_i)$. The judge splits each output into atomic claims and assesses them against the evidence the writer received. Deterministic rules override the judge when table entries contradict the stated fiscal period or reporting status.
+
+\emph{Pipeline B (portfolio construction).}
+The course database stores each filing version separately. A row with quarter date $d_{i,q}$ becomes known on its acceptance date $a_{i,q}$, with filing date $f_{i,q}$ and a calendar rule as fallbacks:
+\begin{equation}
+k_{i,q}=\begin{cases}
+a_{i,q} & \text{if the acceptance date is available},\\
+f_{i,q} & \text{otherwise, if a filing date exists},\\
+\delta(d_{i,q}) & \text{otherwise}.
+\end{cases}
+\label{eq:known}
+\end{equation}
+Here $\delta$ returns the first day of the third month after the calendar quarter ends. A row is visible at $\tau$ if
+\begin{equation}
+d_{i,q}\le\tau \quad\text{and}\quad k_{i,q}\le\tau.
+\label{eq:visible}
+\end{equation}
+The DataView returns the latest visible version for each stock and quarter, truncates prices and macroeconomic series at $\tau$ and takes index membership from the most recent snapshots on or before $\tau$. A guard blocks direct file, database and network access while the filter runs.
+
+The selector uses P/E, price-to-sales, price-to-book, PEG and an enterprise value multiple alongside price momentum. On the first trading day of each week, the filter uses the previous close $\tau_t$ to evaluate the top 25 \texttt{growth\_tech} members. It removes $R_t\subseteq\mathcal G_t$ from $\mathcal S_t$ and preserves the order of all other candidates. The backtester selects up to $N=10$ eligible growth stocks from the remaining candidates, which form the holdings $\mathcal H_t$.
+
+Score-proportional weights are clipped to $[0.05,0.15]$ and rescaled to sum to one. The target share count is $n_{i,t}=\lfloor w_{i,t}(1-b)W_t^{\mathrm{open}}/O_{i,t}\rfloor$, where $b=0.05$ reserves cash, $W_t^{\mathrm{open}}$ is opening equity and $O_{i,t}$ is the opening price. Sells precede buys at the open. Commission and slippage are 1 and 5 basis points of traded notional, respectively. The backtester skips trades below both \$1,000 and 3\% of equity, avoids partial reductions during the first five sessions after purchase and disables stop-loss orders.
+
+\subsection{Signal and Stochastic Process Model}
+For a stock with estimated fair value $V_{i,\tau}$, let $\mu_{i,\tau}=V_{i,\tau}/P_{i,\tau}-1$. A negative value indicates that the price exceeds estimated fair value. At the close preceding month $m$, we measure the association with the return $r^{(h)}_{i,\tau}=P_{i,\tau+h}/P_{i,\tau}-1$ over the next $h$ sessions. We retain months with at least five candidates in $\mathcal E^*_{m,h}$. For the resulting $M$ months, the rank information coefficient (IC) and its mean are
+\begin{equation}
+\begin{aligned}
+\IC_{h,m}&=\rho_S\big(\{\mu_{i,\tau_m}\}_{i\in\mathcal E^*_{m,h}},
+\{r^{(h)}_{i,\tau_m}\}_{i\in\mathcal E^*_{m,h}}\big),\\
+\overline{\IC}_h&=\frac{1}{M}\sum_{m=1}^M\IC_{h,m}.
+\end{aligned}
+\label{eq:ic}
+\end{equation}
+Section~\ref{sec:precision} accounts for serial dependence in monthly ICs from overlapping returns. The share-basis adjustment in Section~\ref{sec:alignment} allows for discrete changes from stock splits and slower drift from dividends. Since valuation errors may depend on growth, we compare the methods across growth quintiles in Section~\ref{sec:diagnosis}.
+
+From daily equity $W_s$ we obtain portfolio returns $r^p_s$, annualised Sharpe $\mathrm{SR}=\sqrt{252}\,\bar r^p/\hat\sigma(r^p)$ at a zero risk-free rate, compound annual growth (CAGR), maximum drawdown $\mathrm{MDD}=\min_s(W_s/\max_{u\leq s}W_u-1)$ and the Calmar ratio $\mathrm{CAGR}/|\mathrm{MDD}|$. Annualised turnover is
+\begin{equation}
+\mathrm{TO}=\frac{\sum_{j\in\Omega}|\Delta n_j O_j|}{\overline W}\cdot\frac{252}{S},
+\label{eq:turnover}
+\end{equation}
+where $\Omega$ is the set of executed trades, $\Delta n_j$ is the signed share change, $O_j$ the execution price and $\overline W$ the mean equity over $S$ sessions.
+
+For reports, let $\mathcal C_k$ contain all claims generated under condition $k$. The pooled contradiction rate is
+\begin{equation}
+\mathrm{CR}_k=\frac{1}{|\mathcal C_k|}\sum_{c\in\mathcal C_k}
+\mathbf{1}\{v(c)=\mathsf C\},
+\label{eq:cr}
+\end{equation}
+where $\mathsf C$ denotes a contradiction. Claim counts may differ across conditions.
+
+\subsection{Problem Statement}
+We measure the incremental Sharpe ratio of filter $\phi$ relative to selection alone ($\varnothing$) over period $\mathcal T$. Both portfolios incur trading costs at rate $c$.
+\begin{equation}
+\begin{aligned}
+\Delta\mathrm{SR}(\phi)&=\mathrm{SR}\big(\{r^p_s(\phi)\}_{s\in\mathcal T}\big)\\
+&\quad-\mathrm{SR}\big(\{r^p_s(\varnothing)\}_{s\in\mathcal T}\big),\\
+\text{s.t.}\quad &\phi_t\text{ is }\F_{\tau_t}\text{-measurable},\\
+&R_t\subseteq\mathcal G_t,\quad|\mathcal H_t|\le N,\\
+&\mathbf w_t\ge0,\quad\mathbf 1^\top\mathbf w_t=1.
+\end{aligned}
+\label{eq:problem}
+\end{equation}
+The filter can use only information visible at the preceding close. We compare Sharpe ratios after costs and use IC, volatility and turnover to examine stock ranking, risk and trading activity.
+
+We considered $(m_{\min},\pi)\in\{2,3\}\times\{0,0.5,1,2\}$, where $m_{\min}$ is the minimum number of available methods and $\pi$ is the premium by which the price must exceed the largest of their fair value estimates. We committed the selected rule before the test period was evaluated. The seven additional rules in Section~\ref{sec:eval} were examined afterwards using development and validation data only.
+
+For text, $\Delta\mathrm{CR}_k=\mathrm{CR}_k-\mathrm{CR}_{\mathrm{C0}}$ compares each intervention with the original prompt. We also report $\mathrm{CR}_{\mathrm{C1+V}}-\mathrm{CR}_{\mathrm{C1}}$ for the verifier's marginal effect, together with the number of supported claims. We designed the labelling and verification procedures from the audit of the five technology companies and fixed both before evaluating the five healthcare companies.
+% ===== End System_Model =====
+% ===== Proposed Solution =====
+\section{Proposed Solution}
+\label{sec:solution}
+
+\subsection{Overview}
+Component One values stocks from filings visible at the close before each rebalance and compares the filtered portfolio with selection alone (RQ3). Component Two builds on our audit of financial claims (RQ1) to test whether fiscal labels and date-aware verification reduce contradictions (RQ2). Each comparison uses the evidence available at the relevant date (Fig.~\ref{fig:arch}).
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[
+  x=\textwidth,y=1cm,
+  stage/.style={draw,rounded corners=1.6pt,line width=.48pt,
+    align=center,inner sep=1.8pt,minimum height=10mm,
+    text width=.161\textwidth,font=\footnotesize},
+  evidence/.style={stage,draw=blue!46!black,fill=blue!4},
+  valuation/.style={stage,draw=teal!58!black,fill=teal!5},
+  flow/.style={->,>=stealth,line width=.65pt,draw=black!75},
+  lane/.style={anchor=west,inner sep=0pt,font=\footnotesize\bfseries}]
+\node[lane,text=blue!46!black] at (0.005,0.76)
+  {A. Report generation and verification};
+\node[evidence] (a1) at (0.095,0) {Financial Modeling\\Prep data};
+\node[evidence] (a2) at (0.2975,0) {Fiscal periods and\\status labels};
+\node[evidence] (a3) at (0.50,0) {Report writer\\\texttt{gpt-4.1}};
+\node[evidence] (a4) at (0.7025,0) {Date-aware verifier\\\texttt{gpt-4.1-mini}};
+\node[evidence] (a5) at (0.905,0) {Claim evaluation\\and contradiction rate};
+\node[lane,text=teal!58!black] at (0.005,-0.91)
+  {B. Point-in-time portfolio construction};
+\node[valuation] (b1) at (0.095,-1.67) {Filings, prices, macro\\and membership};
+\node[valuation] (b2) at (0.2975,-1.67) {Point-in-time\\DataView};
+\node[valuation] (b3) at (0.50,-1.67) {Share-basis alignment\\and TTM inputs};
+\node[valuation] (b4) at (0.7025,-1.67) {DCF, EV/EBITDA\\and peer P/E};
+\node[valuation] (b5) at (0.905,-1.67) {Consensus filter and\\portfolio backtest};
+\foreach \a/\b in {a1/a2,a2/a3,a3/a4,a4/a5,b1/b2,b2/b3,b3/b4,b4/b5}
+  \draw[flow] (\a.east) -- (\b.west);
+\end{tikzpicture}
+\caption{Pipeline A shows the labelled condition with verification enabled. Pipeline B uses the course DataView. The generated reports do not enter the portfolio backtest.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Component One: Point-in-Time Multi-Method Valuation}
+\label{sec:alignment}
+
+\textbf{Share-basis alignment.}
+A stock split can leave reported earnings per share and adjusted prices on different bases. For each visible row, the price-to-sales ratio $\mathrm{ps}_{i,q}$ times revenue per share $\mathrm{rps}_{i,q}$ gives an implied price on the filing's basis. We compare it with the last adjusted close on or before an estimated fiscal period end $e_{i,q}$:
+\begin{equation}
+\begin{aligned}
+ e_{i,q}&=\min(d_{i,q},\tilde{k}_{i,q}-25\text{ days}),\\
+ \kappa_{i,q}&=\frac{P_i(e_{i,q})}{\mathrm{ps}_{i,q}\cdot\mathrm{rps}_{i,q}}.
+\end{aligned}
+\label{eq:basis}
+\end{equation}
+Here $\tilde{k}_{i,q}$ uses the acceptance date, then the filing date if necessary. If both are missing, the module uses $d_{i,q}+90$ days for alignment. The database still determines visibility using~\eqref{eq:known}{} and~\eqref{eq:visible}.
+
+Calendar-quarter labels can differ from fiscal period ends. To reduce the resulting noise, we smooth the factor over the current row and up to four visible rows on either side:
+\begin{equation}
+ \bar{\kappa}_{i,q}=\operatorname*{median}_{q'\in\mathcal{W}_9(q)}\kappa_{i,q'},
+ \qquad \hat{x}_{i,q}=\bar{\kappa}_{i,q}x_{i,q}.
+\label{eq:alignment}
+\end{equation}
+At the latest quarter, the window contains only current and earlier rows. We fill missing factors forward and then backward within each stock's visible history, defaulting to one. After adjusting eight per-share variables, we form trailing-twelve-month (TTM) sums from four consecutive quarters spanning 250--300 days.
+
+\textbf{Discounted cash flow.}
+FinRobot's deterministic DCF uses the four-quarter median EBITDA margin and starts with revenue growth
+\[
+ g_1=\operatorname{clip}\left(
+ \frac{g_{\mathrm{YoY}}+g_{\mathrm{CAGR}}}{2},-0.05,0.35\right),
+\]
+using year-on-year growth alone within the same bounds if the three-year CAGR is unavailable. Growth then moves linearly to a terminal rate of 2.5\% over ten years. We estimate beta against SPY using at least 52 weeks and up to five years of returns, apply the Blume adjustment and clip the result to $[0.3,3.0]$. We discount cash flows and terminal value at the weighted average cost of capital (WACC). We report the lowest and highest valid estimates across a $3\times3$ grid of WACC and terminal growth rates (Table~\ref{tab:constants}{} in the appendix).
+
+\textbf{Historical EV/EBITDA.}
+For each week $u$ in the last 1,260 trading sessions, we pair the closing price with the latest eligible filing for that week. Using per-share net debt $\mathrm{ND}$ and TTM EBITDA, we compute
+\[
+ \lambda^{\mathrm{EV}}_{i,u}=
+ \frac{P_{i,u}+\mathrm{ND}_{i,u}}{\mathrm{EBITDA}^{\mathrm{TTM}}_{i,u}}.
+\]
+Let $\mathcal{L}_{i,\tau}$ contain the weeks with positive EBITDA and a positive multiple. If at least 52 weeks qualify, we multiply the median multiple by current TTM EBITDA and subtract current net debt.
+
+\textbf{Peer-based P/E.}
+We multiply the stock's positive TTM earnings per share by the median trailing P/E of at least five other index members in its sector. Peers must have positive earnings and P/E ratios no higher than 200. For both multiples-based methods, the 25th and 75th percentiles give the valuation range. No valuation input comes from an LLM.
+
+\textbf{Combining valuations.}
+For a stock with at least one valid positive estimate, the combined fair value is
+\begin{equation}
+ V_{i,\tau}=\operatorname*{median}_{m\in\mathcal{M}_{i,\tau}}V^m_{i,\tau},
+\label{eq:combined}
+\end{equation}
+with $\mu_{i,\tau}$ as defined in Section~\ref{sec:model}. We measure disagreement by the ratio of the highest to the lowest estimate. The combined range uses the median lower and upper bounds, widened as needed to include $V_{i,\tau}$.
+
+\textbf{Consensus filter.}
+Excluding a stock can replace it with a lower-ranked candidate. We therefore require the price to exceed the highest available valuation by the specified premium. For $i\in\mathcal{G}_t$ and $\tau=\tau_t$,
+\begin{equation}
+\begin{aligned}
+ i\in R_t\iff\;&|\mathcal{M}_{i,\tau}|\geq m_{\min}\\
+ &\land\ P_{i,\tau}>(1+\pi)\max_{m\in\mathcal{M}_{i,\tau}} V^m_{i,\tau}.
+\end{aligned}
+\label{eq:filter}
+\end{equation}
+With $m_{\min}=2$ and $\pi=0$, a single estimate at or above the price keeps the stock eligible, as does insufficient coverage (Algorithm~\ref{alg:filter}).
+
+\begin{algorithm}[!htbp]
+\caption{Weekly point-in-time consensus filter}
+\label{alg:filter}
+\begin{algorithmic}[1]
+\REQUIRE $\mathcal{S}_t$, DataView at $\tau=\tau_t$, $K$, $m_{\min}$, $\pi$
+\STATE Select the top $K$ growth stocks in $\mathcal{S}_t\cap\mathcal{U}_\tau$ as $\mathcal{G}_t$
+\STATE Load filings using~\eqref{eq:known}{} and~\eqref{eq:visible}
+\STATE Align inputs by~\eqref{eq:basis}--\eqref{eq:alignment} and form TTM sums
+\STATE Build the peer P/E table and set $R_t\leftarrow\varnothing$
+\FOR{$i\in\mathcal{G}_t$}
+    \STATE Compute valid DCF, EV/EBITDA and P/E estimates
+    \IF{condition~\eqref{eq:filter} holds}
+        \STATE $R_t\leftarrow R_t\cup\{i\}$
+    \ENDIF
+\ENDFOR
+\RETURN $\mathcal{S}_t\setminus R_t$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Component Two: Evidence Labels and Verification}
+\label{sec:verification}
+
+\textbf{Labelling financial evidence.}
+FinRobot used fixed forecast headings (2025E, 2026E, 2027E). For NVIDIA, the second heading overlapped with the latest reported year, 2026A. We kept the projections in order and relabelled them 2027E, 2028E and 2029E. In general, forecast column $j$ refers to fiscal year $y+j$ for $j=1,2,3$, where $y$ is the last reported year. The forecast assumptions stay fixed.
+
+The notes in $\ell(E_i)$ specify the report date, the years used for historical CAGR and the forecast year for peers. They identify FinRobot's own forecasts and flag missing guidance, analyst consensus and news. These changes target the 53 period or status errors in our audit. Only three of the 79 contradictions involved an invented source, such as attributing a projection to analysts.
+
+\textbf{Date-aware verification.}
+We use \texttt{gpt-4.1-mini} at temperature zero to check each section against $E_i^v$. The verifier checks reporting status, dates, CAGR periods, figures, comparisons and source attributions, allowing for rounding. For each edit it returns the original sentence $z_j$, a replacement $z'_j$ and an explanation. Let $A_j$ hold when $z_j$ is nonempty, occurs verbatim in the current text $y$ and differs from $z'_j$. We update the first match only:
+\[
+ y\leftarrow
+ \begin{cases}
+ \operatorname{replace}_1(y,z_j,z'_j), & \text{if } A_j,\\
+ y, & \text{otherwise}.
+ \end{cases}
+\]
+An empty $z'_j$ deletes a contradicted sentence when no supported part remains. Statements outside the scope of the evidence stay in the text and are logged separately in $\mathcal{N}$. If verification fails, we log the error and retain the original section. Algorithm~\ref{alg:verify} summarises the procedure.
+
+\begin{algorithm}[!htbp]
+\caption{Labelled writing with date-aware verification}
+\label{alg:verify}
+\begin{algorithmic}[1]
+\REQUIRE $E_i$, $E_i^v$, $\pi_s$, condition C0 or C1, flag +V
+\STATE $\tilde E\leftarrow\ell(E_i)$ under C1, otherwise $\tilde E\leftarrow E_i$
+\STATE $y\leftarrow f(\pi_s(\tilde E))$
+\IF{+V}
+    \STATE Obtain edits $\{(z_j,z'_j)\}$ and $\mathcal{N}$ from $g(y,E_i^v)$
+    \IF{the verifier call fails}
+        \STATE Log the error and \textbf{return} $y$
+    \ENDIF
+    \FOR{each $(z_j,z'_j)$ in order}
+        \IF{$A_j$ holds for the current $y$}
+            \STATE $y\leftarrow\operatorname{replace}_1(y,z_j,z'_j)$
+        \ELSE
+            \STATE Log $(z_j,z'_j)$ as not applied
+        \ENDIF
+    \ENDFOR
+\ENDIF
+\RETURN $y$ and $\mathcal{N}$
+\end{algorithmic}
+\end{algorithm}
+
+The verifier ran on 140 of 280 section outputs and failed once. Of 712 proposed edits, 313 (44.0\%) failed the replacement checks. The share was 60 of 326 (18.4\%) under C0+V and 253 of 386 (65.5\%) under C1+V.
+
+The verifier edits sentences, each of which may contain several claims. Under C1, only 16 of 824 claims contradicted the evidence, leaving little room for improvement. Unapplied edits under C1+V may also have limited the gain from verification after labelling ($-0.6$ percentage points, 95\% CI $[-1.3,+0.2]$).
+% ===== End Proposed_Solution =====
+% ===== Performance =====
+\section{Performance Analysis}
+\label{sec:analysis}
+
+\subsection{Temporal Validity}
+\label{sec:temporal}\label{sec:pit}
+
+Changing data that become available after $\tau_t$ should leave the filter decision unchanged.
+
+\begin{assumption}[Information available to the filter]
+\label{ass:pit}
+The DataView returns only filings satisfying~\eqref{eq:visible}{} and truncates prices, macroeconomic series and index membership at $\tau_t$. The filter reads the database only through this view. Its parameters and valuation assumptions are fixed before the comparison.
+\end{assumption}
+
+\begin{proposition}[Point-in-time invariance]
+\label{prop:pit}
+Under Assumption~\ref{ass:pit}, for a fixed ranked list $\mathcal S_t$, any two databases $D$ and $\widetilde D$ that give the same DataView at $\tau_t$ yield the same filtered list.
+\end{proposition}
+\begin{IEEEproof}
+Identical views give the same eligible candidates, share adjustments and valuation inputs. Each method then returns the same estimate or is unavailable in both cases. Thus~\eqref{eq:filter}{} removes the same set $R_t$, leaving the same ordered list.
+\end{IEEEproof}
+
+We screened the top 25 growth candidates on each of 14 dates from December 2016 to June 2023. This yielded 257 valuations and 53 removals. On the first date, 30 December 2016, fewer than 52 weeks of prices were available and no candidate received a valuation. Randomising the unavailable filing fields, later membership snapshots and subsequent price and macroeconomic observations left all 14 outputs unchanged. Multiplying a stock's entire price history by ten changed its mispricing by at most $3.3\times10^{-16}$. Lagging the Treasury yield and credit spread by one observation changed one decision, for MRVL on 30 June 2022.
+
+Stored values may still reflect later information. None of the quarters visible on the 14 test dates had a later restated version, so the test did not cover restatements. We used a single sector mapping throughout, although 14 of 727 tickers changed sector in 2024. A uniform price rescaling also leaves open the effects of dividend adjustments. The lag check matters because a macroeconomic observation dated $\tau_t$ may be released after the next open.
+
+The code justifies the equity premium and terminal growth rate with reference periods ending in 2023 and 2026, respectively. We varied the assumptions in a sensitivity analysis and restricted tuning to $m_{\min}$ and $\pi$ before committing the rule. These steps cannot exclude hindsight in the design, including the choice of constants in code written with AI assistance.
+
+Forward returns can cross sample boundaries. For instance, 2022 returns can enter the score for December 2021 without entering the filter. Restricting the 126-session windows to their own periods left 51 development, 19 validation and 28 test months. The corresponding mean ICs were $-0.135$, $-0.134$ and $+0.032$ (Table~\ref{tab:ic}).
+
+\subsection{Statistical Precision}
+\label{sec:precision}\label{sec:power}
+
+Adjacent monthly observations of 126-session returns overlap by about five months, inducing serial dependence~\cite{hansen1980forward}. The usual statistic $t_c=\overline{\mathrm{IC}}_h\sqrt{M}/s_h$, where $s_h$ is the sample standard deviation of monthly ICs, ignores this dependence. With sample autocovariances $\hat\gamma_j$, we use the Newey--West estimator~\cite{newey1987hac}
+\begin{equation}
+ \widehat{\mathrm{se}}_{\mathrm{NW}}^2
+ =\frac{1}{M}\left[\hat\gamma_0+
+ 2\sum_{j=1}^{L}\left(1-\frac{j}{L+1}\right)\hat\gamma_j\right],
+ \quad L=6.
+ \label{eq:nw}
+\end{equation}
+With 21 sessions per month, $L=h/21=6$ covers all five overlapping lags plus one. We report approximate 95\% intervals using $t_{M-1,0.975}$. At a two-sided 5\% level and 80\% power, the minimum detectable effect (MDE) in absolute mean IC is approximately $(z_{0.975}+z_{0.80})\widehat{\mathrm{se}}_{\mathrm{NW}}$, treating the estimated standard error as fixed.
+
+For the proposed signal, the development $t$-statistic fell in magnitude from $2.37$ to $1.69$. It ranged from $-1.60$ at lag three to $-2.07$ at lag twelve. With 56 months, the conclusion at the 5\% level depends on the lag. Across Table~\ref{tab:ic}, the minimum detectable effects range from 0.16 to 0.28, leaving little power to detect smaller associations.
+
+The portfolios share holdings. With two validation years and no paired block bootstrap, we report Sharpe differences descriptively. The search over two parameters and the later comparison of eight rules also warrant caution~\cite{harvey2016cross}.
+
+For the reports, we resampled the 70 company--section pairs 10,000 times, keeping all four conditions together. In each draw we recomputed each pooled contradiction rate before taking differences. Resampling whole companies gave similar intervals, although only ten companies were available.
+
+\subsection{Computational and Monetary Cost}
+
+Let $n_\tau=|\mathcal U_\tau\cup\mathcal G_t|$, with $R$ visible filing rows and $S_\tau$ price sessions. Loading the price matrix and filings costs $O(S_\tau n_\tau+R)$. Date lookups add $O(R\log S_\tau)$, while fixed-width medians and trailing sums take $O(R)$. Sorting peers costs $O(n_\tau\log n_\tau)$. For $K$ candidates with up to $Q$ quarterly rows each, the historical multiple requires $O(K(1260+Q))$ work. The DCF horizon and grid are fixed.
+
+A weekly call took 0.27 seconds in development and 0.39 in validation, compared with 0.016 and 0.019 for FinRobot (Table~\ref{tab:main}). None of the filters called an LLM. Evidence labelling required no extra generation. Verification cost \$0.39 across 140 calls. Of the roughly \$9.60 spent on the report study, \$7.03 went to the judge.
+
+\section{Performance Evaluations}
+\label{sec:eval}
+
+% Full-width tables float to the next page in IEEEtran.
+% ===== tables / main results =====
+\begin{table*}[!t]
+\centering
+\caption{Weekly portfolio results. Return, CAGR, annualised volatility and maximum drawdown (MDD) are percentages. Turnover is annual traded notional divided by mean equity. Removals and time are averages per weekly call.}
+\label{tab:main}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrrrr@{}}
+\toprule
+Portfolio & Return & CAGR & Volatility & Sharpe & MDD & Calmar & Turnover & Removals & Seconds\\
+\midrule
+\multicolumn{10}{l}{\emph{Development, 2017--2021}}\\
+Selection only &226.02&26.71&28.26&0.980&$-32.99$&0.810&10.48&0&---\\
+Trailing P/E &121.52&17.27&26.18&0.740&$-36.58$&0.472&12.47&12.2&0.098\\
+FinRobot &100.11&14.91&26.59&0.656&$-37.05$&0.402&13.22&13.9&0.016\\
+Consensus &164.72&21.53&27.56&0.846&$-33.87$&0.636&13.02&4.1&0.266\\
+Hindsight oracle &3719.10&107.44&27.05&2.836&$-26.33$&4.080&34.51&4.1&0.269\\
+SPY / QQQ &130.39 / 245.56&---&---&0.982 / 1.225&---&---&---&---&---\\
+\midrule
+\multicolumn{10}{l}{\emph{Validation, 2022--2023}}\\
+Selection only &$-6.24$&$-3.20$&28.44&0.028&$-42.52$&$-0.075$&9.71&0&---\\
+Trailing P/E &4.69&2.34&27.48&0.221&$-34.82$&0.067&12.07&12.3&0.200\\
+FinRobot &$-2.50$&$-1.27$&26.10&0.081&$-35.70$&$-0.036$&12.23&13.2&0.019\\
+Consensus &$-4.29$&$-2.18$&26.86&0.052&$-40.73$&$-0.054$&11.64&3.3&0.391\\
+Hindsight oracle &150.41&58.83&28.80&1.751&$-14.72$&3.997&24.83&3.3&0.356\\
+SPY / QQQ &2.65 / 3.42&---&---&0.165 / 0.195&---&---&---&---&---\\
+\bottomrule
+\end{tabular*}
+\end{table*}
+% ===== End tables/main_results =====
+
+% Full-width tables float to the next page in IEEEtran.
+% ===== tables / ic =====
+\begin{table*}[!t]
+\centering
+\caption{Monthly rank IC over the top 20 growth candidates and their subsequent 126-session returns. The within-period columns exclude windows that cross a period boundary. The final column gives the percentage of valued candidates with negative mispricing.}
+\label{tab:ic}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrcrrrr@{}}
+\toprule
+& & \multicolumn{6}{c}{Course windows} & \multicolumn{2}{c}{Within period} &\\
+\cmidrule(lr){3-8}\cmidrule(lr){9-10}
+Period & Signal & $M$ & $\overline{\mathrm{IC}}_{126}$ & $t_c$ & $t_{\mathrm{NW}}$ & 95\% CI & MDE & $\overline{\mathrm{IC}}_{126}$ & $t_{\mathrm{NW}}$ & $\mu<0$ (\%)\\
+\midrule
+Dev & P/E &57&$-0.087$&$-1.81$&$-1.13$&$[-0.242,+0.067]$&0.216&$-0.132$&$-1.73$&65\\
+& FinRobot &57&$-0.108$&$-2.15$&$-1.39$&$[-0.263,+0.047]$&0.217&$-0.135$&$-1.60$&71\\
+& Proposed &56&$-0.111$&$-2.37$&$-1.69$&$[-0.243,+0.021]$&0.185&$-0.135$&$-1.90$&60\\
+\midrule
+Val & P/E &24&$-0.122$&$-2.42$&$-2.09$&$[-0.243,-0.001]$&0.163&$-0.157$&$-3.06$&61\\
+& FinRobot &24&$-0.121$&$-1.83$&$-1.23$&$[-0.324,+0.082]$&0.275&$-0.154$&$-1.39$&68\\
+& Proposed &24&$-0.117$&$-2.08$&$-1.81$&$[-0.252,+0.017]$&0.182&$-0.134$&$-1.99$&51\\
+\midrule
+Test & Proposed &29&$+0.032$&$+0.64$&$+0.38$&$[-0.139,+0.204]$&0.235&$+0.032$&$+0.37$&76\\
+\bottomrule
+\end{tabular*}
+\end{table*}
+% ===== End tables/ic =====
+
+\subsection{Experiment Setup}
+\label{sec:setup}
+
+\textbf{Reports.}
+We used FinRobot at commit \texttt{2717499b} with patches for the FMP stable API and the two interventions. The $2\times2$ experiment crossed the original (C0) and labelled (C1) prompts with verification off or on (+V). We generated each of seven sections once per condition for ten companies, holding out the five healthcare companies during design. All conditions used the same saved data and judging rules. The writer and judge used \texttt{gpt-4.1} at temperatures 0.7 and zero, respectively. The verifier used \texttt{gpt-4.1-mini} at zero. We used Python 3.12 and the free FMP plan.
+
+\textbf{Portfolio.}
+We used quarterly filings, adjusted prices from June 2016, the FRED series DGS10 and BAA10Y, and 422 S\&P 500 and 145 Nasdaq-100 membership snapshots. We ran the course backtester on macOS with Python 3.13, pandas 2.3.3, NumPy 2.5.2 and \texttt{PYTHONHASHSEED=0} to fix set iteration order. We tuned on 2017--2021, selected $(m_{\min},\pi)=(2,0)$ on 2022--2023 and committed the rule before testing. The two test runs at commit \texttt{8288c74} comprised one signal evaluation and one portfolio backtest, covering 2 January 2024 to 9 October 2026.
+
+\textbf{Compared Algorithms.} We compare our proposed scheme against: (i) a general baseline, selection alone, with SPY and QQQ as market references; (ii) a naive baseline, the course trailing-P/E example applied as a filter; (iii) an ideal reference, a hindsight oracle that removes the same number of candidates as our filter, choosing those with the worst open-to-open returns over the next five sessions; and (iv) a state-of-the-art baseline, a point-in-time implementation of FinRobot's default valuation.
+
+All filters act on the same top 25 growth candidates under identical costs and execution rules. The P/E and FinRobot filters remove stocks with $\mu_{i,\tau}<0$. The course P/E example uses unaligned inputs. Our FinRobot implementation aligns per-share data with prices and derives EBITDA per share from the course database, whose definition may differ from FMP's. The oracle uses future prices and its five-session objective gives no upper bound on portfolio Sharpe. We ran the three alternative filters only in development and validation.
+
+\textbf{Performance Metrics.} We evaluate two categories of metrics: \emph{utility metrics} (claim counts and contradiction rates for reports; rank IC for signals; incremental Sharpe, return, volatility, drawdown and Calmar for portfolios) and \emph{cost metrics} (turnover, weekly removals, runtime, extra LLM calls and fees).
+
+% ===== tables / test results =====
+\begin{table}[!htbp]
+\centering
+\caption{Test results, 2 January 2024 to 9 October 2026. The consensus filter removed 7.7 candidates per week.}
+\label{tab:test}
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Portfolio & Ret. (\%) & Vol. (\%) & Sharpe & MDD (\%) & Turn./yr\\
+\midrule
+Selection only&167.33&31.14&1.301&$-30.53$&12.88\\
+Consensus&98.64&28.67&1.011&$-27.70$&13.87\\
+SPY&70.12&---&1.320&---&---\\
+QQQ&89.31&---&1.218&---&---\\
+\bottomrule
+\end{tabular*}
+\end{table}
+% ===== End tables/test_results =====
+
+% ===== tables / grounding =====
+\begin{table}[!htbp]
+\centering
+\caption{Claims pooled across 70 company--section pairs per condition. Held-out rates use the five healthcare companies. Differences are in percentage points with paired bootstrap intervals.}
+\label{tab:grounding}
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Metric & C0 & C0+V & C1 & C1+V\\
+\midrule
+Claims &717&740&824&816\\
+Supported &413&506&680&686\\
+Contradicted &117&42&16&11\\
+Contradicted (\%) &16.3&5.7&1.9&1.3\\
+\quad Held-out (\%) &16.6&6.6&1.5&1.3\\
+Supported (\%) &57.6&68.4&82.5&84.1\\
+Unsupported (\%) &26.1&25.9&15.5&14.6\\
+Extra calls per section &0&1&0&1\\
+\midrule
+Contrast &\multicolumn{2}{r}{Difference}&\multicolumn{2}{r}{95\% CI}\\
+C1 $-$ C0 &\multicolumn{2}{r}{$-14.4$}&\multicolumn{2}{r}{$[-17.9,-11.1]$}\\
+C0+V $-$ C0 &\multicolumn{2}{r}{$-10.6$}&\multicolumn{2}{r}{$[-13.8,-7.7]$}\\
+C1+V $-$ C1 &\multicolumn{2}{r}{$-0.6$}&\multicolumn{2}{r}{$[-1.3,+0.2]$}\\
+\bottomrule
+\end{tabular*}
+\end{table}
+% ===== End tables/grounding =====
+
+\subsection{Main Empirical Results}
+
+\textbf{Reliability of the default reports (RQ1).}
+In the initial audit, 61 of 345 claims in the default drafts (17.7\%) contradicted the supplied evidence. Including the 93 claims in the rewritten sections brought the total to 79 contradictions among 438 claims. Period and reporting-status errors accounted for 53 of the 79. FinRobot's report did not disclose ten of its 16 valuation assumptions. Under the defaults we examined, the internal estimate reduced to approximately 10.84 times FY+3 EBITDA per share. The front-page target came from analyst consensus. In a separate manual check, the judge with rule overrides agreed with the reviewer on 59 of 65 claims.
+
+\textbf{Evidence labelling and verification (RQ2).}
+% Source: audit/part3_sections.csv, ticker NVDA, sums over seven sections per condition.
+% C0: 38 supported, 14 unsupported, 15 contradicted. C1: 65, 14, 0.
+Across NVIDIA's seven sections, 15 of 67 claims contradicted the evidence under C0. Under C1, none of 79 did, although 14 lacked support. NVIDIA was one of the five companies used to design the labels.
+
+In the separate ten-company experiment (Table~\ref{tab:grounding}), contradictions fell from 117 of 717 claims (16.3\%) under C0 to 16 of 824 (1.9\%) under C1. Supported claims rose from 413 to 680. On the five held-out companies, the rate of contradiction fell from 16.6\% to 1.5\% with labels alone and to 1.3\% with both interventions.
+
+Verification alone reduced the contradiction rate to 5.7\%. After labelling, little remained to correct. Adding verification lowered the rate by 0.6 percentage points (95\% CI for the change $[-1.3,+0.2]$). The interval includes zero. Unapplied edits (Section~\ref{sec:verification}{}) may also have limited the gain. Under C1+V, 14.6\% of claims remained unsupported.
+
+\textbf{Incremental portfolio performance (RQ3).}
+In development, the consensus filter reduced Sharpe from 0.980 to 0.846, although it outperformed both single-method filters (Table~\ref{tab:main} and Fig.~\ref{fig:equity}). In validation, it raised Sharpe from 0.028 to 0.052, below both trailing P/E (0.221) and FinRobot (0.081). With perfect foresight over five sessions, the oracle achieved Sharpe ratios of 2.836 and 1.751 with the same removal counts.
+
+% ===== tables / filter rules =====
+\begin{table}[!htbp]
+\centering
+\caption{Post-test comparison on development and validation data. Both consensus rules require price above every available estimate. The $\geq 1$ method rule sets $m_{\min}=1$ instead of 2. Other filters require all named methods to return estimates below price. Ranks cover eight filters. Rem.\ denotes weekly removals. EV denotes EV/EBITDA.}
+\label{tab:ablation}\label{tab:rules}
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+&\multicolumn{3}{c}{Development}&\multicolumn{3}{c}{Validation}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Rule &Sharpe&Rank&Rem.&Sharpe&Rank&Rem.\\
+\midrule
+Selection only &0.980&---&0&0.028&---&0\\
+Consensus &0.846&3&4.1&0.052&7&3.3\\
+$\geq 1$ method &0.765&8&6.5&0.092&4&3.9\\
+DCF &0.821&6&5.5&0.069&5&7.7\\
+EV/EBITDA &0.823&5&10.1&0.046&8&8.9\\
+Peer P/E &0.809&7&11.5&0.207&1&9.8\\
+DCF + EV &0.864&2&4.4&0.067&6&3.9\\
+DCF + P/E &0.834&4&4.2&0.119&3&5.6\\
+EV + P/E &0.905&1&6.8&0.137&2&4.6\\
+\bottomrule
+\end{tabular*}
+\end{table}
+% ===== End tables/filter_rules =====
+
+% Full-width tables float to the next page in IEEEtran.
+% ===== tables / risk =====
+\begin{table*}[!t]
+\centering
+\caption{Exploratory risk analysis. Entries give mean monthly rank correlations with mispricing and Newey--West $t$-statistics (six lags) for 126-session windows within each period. Trailing volatility is descriptive. The down-minus-up comparison uses 21-session ICs and Welch's $t$.}
+\label{tab:risk}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{Proposed}&\multicolumn{2}{c}{Trailing P/E}&\multicolumn{2}{c}{FinRobot}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Measure & Dev & Val & Dev & Val & Dev & Val\\
+\midrule
+Future volatility &$-0.126\,(-3.49)$&$-0.029\,(-0.31)$&$-0.123\,(-2.69)$&$-0.152\,(-3.45)$&$-0.126\,(-2.50)$&$-0.305\,(-4.15)$\\
+Residual volatility &$-0.044\,(-0.73)$&$+0.047\,(+0.45)$&$-0.046\,(-0.63)$&$+0.024\,(+0.26)$&$-0.009\,(-0.13)$&$-0.031\,(-0.32)$\\
+Max. drawdown &$+0.020\,(+0.35)$&$+0.105\,(+0.90)$&$+0.040\,(+0.96)$&$+0.011\,(+0.16)$&$-0.001\,(-0.01)$&$-0.075\,(-0.60)$\\
+Future beta &$-0.173\,(-3.64)$&$-0.058\,(-0.75)$&$-0.131\,(-2.38)$&$-0.172\,(-4.23)$&$-0.145\,(-2.00)$&$-0.360\,(-11.43)$\\
+Trailing volatility &$-0.121\,(-2.76)$&$-0.077\,(-2.02)$&$-0.111\,(-3.91)$&$-0.205\,(-3.92)$&$-0.131\,(-2.73)$&$-0.348\,(-6.09)$\\
+Months &51&19&52&19&52&19\\
+\midrule
+IC, down minus up &$-0.170\,(-2.19)$&$-0.145\,(-0.96)$&$-0.145\,(-1.40)$&$-0.108\,(-0.66)$&$-0.090\,(-0.86)$&$-0.005\,(-0.03)$\\
+Down / up months &14 / 42&11 / 12&14 / 43&11 / 12&14 / 43&11 / 12\\
+\bottomrule
+\end{tabular*}
+\end{table*}
+% ===== End tables/risk =====
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/equity.pdf}
+\caption{Growth of \$1 in development and validation. Each portfolio starts at \$1 in each period. The oracle is omitted for scale.}
+\label{fig:equity}
+\end{figure}
+
+In the test period, annualised volatility fell from 31.14\% to 28.67\% and maximum drawdown improved from $-30.53\%$ to $-27.70\%$. Total return fell from 167.33\% to 98.64\%, and Sharpe declined by 0.290 (Table~\ref{tab:test}). Volatility fell and turnover rose in every period.
+
+The three signals had negative mean 126-session ICs in both development and validation (Table~\ref{tab:ic}). With six Newey--West lags, only the validation P/E interval excluded zero. The consensus signal had a test IC of $+0.032$ (95\% CI $[-0.139,+0.204]$). The interval spans zero.
+
+\subsection{Ablation and Robustness Analysis}
+\label{sec:diagnosis}
+
+We compared eight removal rules on development and validation after observing the test results (Table~\ref{tab:ablation}). The committed rule ranked third and seventh, respectively. Omitting the DCF raised Sharpe in both periods, although peer P/E alone performed best in validation. None of the eight rules beat selection alone in development.
+
+From the lowest to the highest growth quintile, peer P/E fair value relative to price fell from 0.77 to 0.48 in development and from 0.97 to 0.63 in validation. DCF estimates showed no comparable decline. A high DCF estimate could thus keep a stock eligible when both multiples indicated overvaluation. In development, these retained stocks returned 5.3\% over 126 sessions, compared with 10.1\% for unflagged stocks. Over 21 sessions, replacements lagged the holdings they displaced by 1.89 percentage points in development ($t_{\mathrm{NW}}=-2.25$).
+
+All 18 configurations gave negative mean 126-session ICs in both periods. Compared with selection alone, the filter lowered Sharpe in all 18 development runs and raised it in 15 validation runs. Selection-only validation return was $-6.24\%$ for four seeds and $-5.84\%$ for one.
+
+\subsubsection{What the Valuation Signal Captures (Exploratory)}
+\label{sec:capture}
+
+Why did volatility fall in every period while the Sharpe difference changed sign? We set the hypotheses and decision rules after the test run but before computing these statistics.
+
+\textbf{Future risk.}
+The mean rank correlation between mispricing and subsequent 126-session volatility was $-0.126$ ($t=-3.49$) in development (Table~\ref{tab:risk}). In validation the association was weak ($-0.029$, $t=-0.31$). After controlling for trailing volatility each month, the correlations were $-0.044$ and $+0.047$, respectively. We found little evidence of incremental risk prediction and did not test a direct volatility screen.
+
+Mispricing also covaried negatively with future beta, but its association with drawdown was weak. Contrary to our expectation, the development IC was 0.170 lower in the 14 months when SPY fell than in the 42 months when it rose.
+
+\textbf{Value and momentum.}
+The 21-session rank IC and monthly value factor (HML) returns had correlations of 0.53 in development and 0.50 in validation (Fig.~\ref{fig:ichml}). A rank correlation covers all valued candidates, whereas the filter changes portfolio returns only when exclusions affect holdings or weights.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/ic_vs_hml.pdf}
+\caption{Monthly 21-session rank IC and HML returns for 79 development and validation months. Each point represents one month.}
+\label{fig:ichml}
+\end{figure}
+
+We regressed each portfolio's monthly return difference relative to selection alone on market, size, value and momentum factors~\cite{french2026data}. In pooled development and validation data, P/E and FinRobot met both criteria, a positive HML loading with $|t|\geq2$ and an intercept indistinguishable from zero (Table~\ref{tab:factor}). The consensus filter fell short on HML ($+0.07$, $t=1.9$). Its test-period loading on momentum (UMD) was $-0.26$ ($t=-2.5$). With 33 test months, this co-movement leaves the cause of the return gap unresolved.
+
+% ===== tables / factor =====
+\begin{table}[!htbp]
+\centering
+\caption{Filtered minus selection-only returns over $T$ months. D+V pools development and validation. Intercepts are monthly percentages. Parentheses give Newey--West $t$-statistics (three lags).}
+\label{tab:factor}
+\setlength{\tabcolsep}{1.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Filter & $T$ & $\alpha$ & HML & UMD & $R^2$\\
+\midrule
+P/E, D+V &84&$-0.16\,(-0.6)$&$+0.37\,(6.0)$&$-0.27\,(-2.8)$&0.34\\
+FinRobot, D+V &84&$-0.41\,(-1.4)$&$+0.23\,(3.0)$&$-0.23\,(-2.2)$&0.21\\
+Consensus, D+V &84&$-0.21\,(-1.7)$&$+0.07\,(1.9)$&$-0.01\,(-0.2)$&0.07\\
+\quad Dev &60&$-0.31\,(-1.9)$&$+0.04\,(0.9)$&$+0.04\,(0.6)$&0.03\\
+\quad Val &24&$-0.20\,(-0.7)$&$+0.14\,(2.2)$&$-0.17\,(-2.1)$&0.38\\
+\quad Test &33&$-0.98\,(-1.5)$&$-0.05\,(-0.2)$&$-0.26\,(-2.5)$&0.14\\
+\bottomrule
+\end{tabular*}
+\end{table}
+% ===== End tables/factor =====
+% ===== End Performance =====
+
+\section{Conclusions}
+\label{sec:conclusion}
+In this paper, we have evaluated two uses of financial evidence. We checked claims against information available on the report date and tested the filter using only data available at each weekly decision. Factual reliability alone does not guarantee investment value.
+
+For FinRobot, labelling the evidence before generation reduced contradictions even on the five companies held out from design, without an extra model call. The added benefit of verification was uncertain. A low contradiction rate can still conceal gaps in the evidence. None of the 79 claims in NVIDIA's labelled draft contradicted the tables, yet 14 lacked support.
+
+Even with valuations computed deterministically from data visible at each decision, the filter failed to improve Sharpe consistently. It lowered volatility in all three periods, but its only Sharpe gain was 0.024 in validation. In the test period, lower returns more than offset the reduction in risk, and Sharpe after costs fell from 1.301 to 1.011. Neither portfolio used LLM-generated figures or reports, so whether correcting reports improves returns remains open.
+
+We observed one draft per company, section and condition. The same model wrote and judged the reports. Independent review against filings could identify errors in the tables. Validation covered only two years, and the risk and factor analyses followed testing. A fresh sample could compare the filter with a trailing-volatility screen and a rule without the DCF veto, using a paired block bootstrap for Sharpe differences.
+\label{body:end}
+
+\section*{AI Use Disclosure}
+We used Claude (Anthropic), through Claude Code, while preparing this paper. It proposed LaTeX for equations, tables and algorithms, wrote scripts that produced several tables and figures, and polished the language and LaTeX formatting of text written by the author. It also suggested an initial section outline from the outputs of Assignments 1 and 2. The research questions, framing, analysis and final text are the author's own, and every number was checked against the saved experimental outputs. As noted in Section~\ref{sec:temporal}, the valuation code was also written with AI assistance.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\onecolumn
+\appendices
+\section{Valuation Constants and Assumption Sensitivity}
+\label{sec:appendix}
+% ===== tables / constants =====
+\begin{table}[!htbp]
+\centering
+\caption{Every constant of the committed valuation module, parsed from \texttt{student\_valuation.py} at commit \texttt{8288c74}. The last column summarises the code comments. Only \texttt{FILTER\_MIN\_METHODS} and \texttt{FILTER\_PREMIUM} were tuned on development and selected on validation.}
+\label{tab:constants}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l l l p{0.48\textwidth}}
+\toprule
+Group & Constant & Value & Stated source or reason \\
+\midrule
+DCF & \texttt{EQUITY\_RISK\_PREMIUM} & 0.05 & long-run US equity risk premium (Damodaran implied ERP, 2017-2023 range 4.2-6.0\%) \\
+DCF & \texttt{TERMINAL\_GROWTH} & 0.025 & long-run nominal growth, below the 2017-2026 average 10y yield + inflation \\
+DCF & \texttt{PROJECTION\_YEARS} & 10 & explicit forecast window, as in FinRobot's DCF \\
+DCF & \texttt{GROWTH\_FLOOR, GROWTH\_CAP} & -0.05, 0.35 & first-year revenue growth bounds \\
+DCF & \texttt{GROWTH\_WEIGHT\_YOY} & 0.5 & first-year growth = 0.5 $\times$ last-year growth + 0.5 $\times$ 3-year CAGR \\
+DCF & \texttt{NWC\_TO\_REVENUE} & 0.10 & operating NWC / revenue; dNWC = 10\% of the revenue increase \\
+DCF & \texttt{BETA\_YEARS} & 5 & weekly returns against SPY over five years \\
+DCF & \texttt{MIN\_BETA\_WEEKS} & 52 & prices start 2016-06, so 2017 needs a one-year beta \\
+DCF & \texttt{BETA\_BOUNDS} & (0.3, 3.0) &  \\
+DCF & \texttt{MAX\_DEBT\_WEIGHT} & 0.8 & market-value D / (D + E), capped \\
+DCF & \texttt{STATUTORY\_TAX} & 0.21 & used only when effective\_tax\_rate is missing \\
+DCF & \texttt{WACC\_STEP, TG\_STEP} & 0.01, 0.005 & sensitivity grid: WACC $\pm$1pp, terminal growth $\pm$0.5pp \\
+Basis & \texttt{ALIGN\_BASIS} & True &  \\
+Basis & \texttt{BASIS\_WINDOW} & 9 & quarters in the centred rolling median of the basis factor \\
+Basis & \texttt{PER\_SHARE\_COLUMNS} & 8 columns & EPS, revenue, capex, cash, debt, BPS, FCF, OCF per share \\
+EV/EBITDA & \texttt{HISTORY\_SESSIONS} & 1260 & five years of sessions \\
+EV/EBITDA & \texttt{MIN\_HISTORY\_WEEKS} & 52 & at least one year of weekly multiples (prices start 2016-06) \\
+EV/EBITDA & \texttt{HIST\_BAND} & (0.25, 0.75) &  \\
+Peer P/E & \texttt{PEER\_BAND} & (0.25, 0.75) &  \\
+Peer P/E & \texttt{MAX\_PEER\_MULTIPLE} & 200.0 & peers with P/E above this are noise, not a valuation \\
+Peer P/E & \texttt{MIN\_PEERS} & 5 &  \\
+Filter & \texttt{FILTER\_DEPTH} & 25 & growth\_tech names valued per week (the portfolio holds 10) \\
+Filter & \texttt{FILTER\_MIN\_METHODS} & 2 &  \\
+Filter & \texttt{FILTER\_PREMIUM} & 0.0 & drop when price $>$ (1 + premium) $\times$ every method's fair value \\
+\bottomrule
+\end{tabular}
+\end{table}
+% ===== End tables/constants =====
+Table~\ref{tab:constants} lists the valuation settings at commit \texttt{8288c74}. We varied the equity risk premium, terminal growth, growth weights and caps, working capital, forecast horizon, estimation windows, peer selection and share-basis alignment one at a time. We ran these checks after testing, using development and validation data only. Across the 18 configurations, the rank correlation between each configuration's mispricing estimates and those of the committed specification was at least 0.926 in development and 0.935 in validation. Eleven of the 17 alternatives improved validation Sharpe relative to the committed rule (Fig.~\ref{fig:sens}).
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.62\linewidth]{figures/a2_sensitivity.png}
+\caption{Filtered portfolio Sharpe minus selection-only Sharpe for 18 configurations. The left panel shows development and the right panel shows validation. Orange bars mark the committed configuration. Each other row varies one assumption.}
+\label{fig:sens}
+\end{figure}
+\end{document}
