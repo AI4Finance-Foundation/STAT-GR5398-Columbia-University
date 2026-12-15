@@ -1,0 +1,12 @@
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,graphicx,booktabs,cite}
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\clip}{\operatorname{clip}}
+\newcommand{\med}{\operatorname{med}}
+\newcommand{\code}[1]{\textsf{#1}}
+\newenvironment{procedure}[1]{\par\smallskip\noindent\begin{minipage}{\columnwidth}\small
+  \hrule\smallskip\textbf{#1}\par\smallskip\hrule\smallskip
+  \begin{list}{\arabic{enumi}.}{\usecounter{enumi}\setlength{\leftmargin}{1.5em}\setlength{\topsep}{0pt}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}}}
+  {\end{list}\smallskip\hrule\end{minipage}\par\smallskip}

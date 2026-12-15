@@ -1,0 +1,16 @@
+\begin{table*}[t]
+  \centering
+  \caption{Filter on minus off (110 minus 010), 2022--2023. The first three numeric columns use 63-day basket beta. The last four report linked contributions and net return differences in percentage points. Rounding can affect sums.}
+  \label{tab:attribution}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.14}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+    \toprule
+    Algorithm & Basket $\Delta\beta$ & Substitution & Reweighting & Stock mix & Exposure & Fees & Net return \\
+    \midrule
+    PPO & $-0.0491$ & $-0.0467$ & $-0.0024$ & $-1.990$ & $+0.190$ & $-0.100$ & $-1.901$ \\
+    A2C & $-0.0497$ & $-0.0469$ & $-0.0027$ & $-1.778$ & $-0.405$ & $-0.107$ & $-2.290$ \\
+    \bottomrule
+  \end{tabular*}
+\end{table*}

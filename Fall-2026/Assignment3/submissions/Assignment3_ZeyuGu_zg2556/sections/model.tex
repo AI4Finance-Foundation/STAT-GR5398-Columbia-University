@@ -1,0 +1,54 @@
+\section{System Model and Problem Formulation}\label{sec:model}
+\subsection{Notations}
+Index weekly decisions by $t=1,\ldots,T$, securities by $i=1,\ldots,N$, and closing observations by $d=0,\ldots,n$. We align changing membership on the union of names and give absent names zero weight. Table~\ref{tab:notation} distinguishes intended positions from executed holdings. Superscripts $0$ and $1$ denote the valuation screen off and on. We use $\Delta x=x^1-x^0$, $\bar x=(x^1+x^0)/2$, $\mathbf{1}$ for the vector of ones, and $\|\cdot\|_1$ for the sum of absolute entries.
+
+\begin{table}[t]
+\centering\small
+\caption{Quantities for one weekly replay and its wealth path.}\label{tab:notation}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}ll@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$V,R,G$ & Valuation, learned allocation, and news switches\\
+$\mathcal F_t,s_t$ & Pretrade information and signal cutoff date\\
+$\mathbf p_t$ & Target weights within equities, summing to one\\
+$b_t,\mathbf w_t$ & Equity budget and target weights in wealth\\
+$e,\mathbf q_t$ & Actual equity share and covered basket weights\\
+$L,\boldsymbol\beta_t$ & Lookback in sessions and stock betas to SPY\\
+$W_d,r_d$ & Net closing wealth and daily simple return\\
+$C,D$ & Cumulative net return and maximum depth\\
+$\lambda$ & Return accepted as cost per unit of depth saved\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{System Model}
+Each week starts at the first trading session of the SPY exchange-traded fund. The signal information set $\mathcal F_t$ contains the latest available monthly course scores, eligible historical filings, lagged market observations, and dated headlines. The cutoff $s_t$ for market features and archived valuations is the preceding SPY trading day. The membership check uses that day except at the first trade of a split, when the simulator uses the preceding calendar day. No decision feature uses the upcoming opening price.
+
+For a given ranking and exclusions, the execution engine checks membership and the availability of an opening price. It selects up to ten eligible names from the course growth and technology group drawn from the S\&P 500 and Nasdaq-100 universes. This last availability check is observable only at execution. Thus the pretrade objects are a contingent ranking and a budget. Conditional on the tradable set, the engine forms
+\begin{equation}\label{eq:target}
+ \mathbf w_t^v=b_t\mathbf p_t^v,\qquad
+ \mathbf p_t^v\geq 0,\quad \mathbf{1}^{\top}\mathbf p_t^v=1,\quad
+ 0\leq b_t\leq 0.95.
+\end{equation}
+The same scalar applies to either basket. The five percent cash reserve at full budget is a target. Integer shares, carryover holdings, and trade restrictions can move actual exposure away from $b_t$.
+
+\subsection{Signal and Learning Model}
+We treat weekly stock returns, market features, and filings as a jointly observed time series. A policy acts on a partial description of this process. Its eight inputs are SPY returns over 5, 20, and 63 sessions, annualized volatility over 20 and 63 sessions, distance from the 100-session moving average, drawdown from the 63-session high, and its own previous multiplier. This omits individual stock identities, valuations, news, and account wealth. The agent therefore cannot respond directly to a stock removed by the valuation module. The omission also limits its ability to adapt to a new basket.
+
+Let $a_t$ be a multiplier from $\{0.2,0.4,0.6,0.8,1\}$. With $H_t$ denoting net week-end wealth and $H_0$ initial cash, we train each policy $\pi$ on the unscreened portfolio to maximize the sampled discounted objective
+\begin{equation}\label{eq:train}
+ J(\pi)=\mathbb E_{\pi}\!\left[\sum_{t=1}^{T}\gamma^{t-1}
+ 100\log(H_t/H_{t-1})\right],\quad \gamma=0.95.
+\end{equation}
+The expectation concerns policy actions on the development history. Repeating that history supplies training updates, without increasing the number of market episodes observed. The reward contains no explicit drawdown penalty.
+
+\subsection{Problem Statement}
+For a given policy and news setting, let $r_d=W_d/W_{d-1}-1$ and define
+\begin{equation}\label{eq:utility}
+\begin{aligned}
+ C&=W_n/W_0-1, & D_d&=1-\frac{W_d}{\max_{0\leq j\leq d}W_j},\\
+ D&=\max_{1\leq d\leq n}D_d, & U_\lambda&=C-\lambda D.
+\end{aligned}
+\end{equation}
+The investor solves $\max_{v\in\{0,1\}}U_\lambda^v$ for $\lambda\geq0$ subject to~\eqref{eq:target}, pretrade measurability of rankings and signals, and common execution constraints. The exercise estimates the realized difference $\Delta U_\lambda$ on a specified horizon. We call the screen \emph{too conservative} for this investor when it reduces drawdown yet sacrifices more return than the investor assigns to that reduction. A screen that lowers return and deepens drawdown is dominated under this criterion. Neither decision requires changing the training objective in~\eqref{eq:train}.

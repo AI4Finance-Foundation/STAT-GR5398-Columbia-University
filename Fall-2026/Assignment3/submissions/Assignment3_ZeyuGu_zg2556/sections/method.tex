@@ -1,0 +1,53 @@
+\section{Proposed Solution}\label{sec:method}
+\input{figures/pipeline}
+\subsection{Overview}
+Fig.~\ref{fig:pipeline} shows where the comparison enters the system. The valuation branch modifies a ranked list. A second branch sets a common equity budget. The two portfolios start with the same cash and trade independently thereafter. We record the target lists, opening trades, and closing wealth in both accounts. The pairing preserves the portfolio consequences of a rejection, including any change in the weights of stocks that remain eligible.
+
+\subsection{FinRobot Valuation and Selection}
+The valuation module reuses the archived Assignment 2 estimates. It applies FinRobot's discounted cash flow (DCF) calculation alongside two multiples. The screen operates on structured estimates. It does not query a language model for a trading decision.
+
+For the top 20 ranked growth candidates, we admit a quarterly record only when both its fiscal date and its acceptance date precede $s_t$. Filing date substitutes for missing acceptance time. Records with neither disclosure date are unavailable. After resolving duplicate quarters, we require four consecutive quarters, a latest quarter no more than 180 days old, and a positive price $P_{it}$. The three central estimates use the following inputs.
+
+\emph{Discounted cash flow.} Starting from trailing four-quarter revenue per share, we estimate growth from its year-over-year change using at least eight quarters. When available, we average this rate with three-year compound growth. We limit initial growth to $[-10\%,30\%]$ and interpolate ten annual rates to 2.5\%. Recent operating margins, depreciation, capital spending, tax, leverage, and net debt per share enter the model, with incremental working capital set to zero. The cost of equity uses the ten-year Treasury yield plus a 5\% premium times a Blume-adjusted beta based on at least 52 paired weekly returns. This beta uses a longer horizon than the risk diagnostic below. The assumed debt spread is two percentage points.
+
+\emph{Own-history enterprise multiple.} Let $E_{it}$ denote trailing earnings before interest, taxes, depreciation, and amortization (EBITDA) per share, reconstructed from revenue and margins, and $B_{it}$ net debt per share. For each eligible four-quarter window we sample $(P+B)/E$ on the first trading day after disclosure. We retain multiples in $(0,100]$, with at least four distinct observations in five years. The median multiple times current positive $E_{it}$ less $B_{it}$ gives the equity estimate.
+
+\emph{Sector multiple.} We multiply positive trailing earnings per share by the median price-to-earnings ratio of at least five eligible same-sector peers. We exclude the company itself and require positive earnings and positive ratios no greater than 200. Both multiples depend on the valuation date. Neither can resolve a lasting change in a firm's growth prospects on its own.
+
+For the collection $M_{it}$ of valid positive central estimates, the veto is
+\begin{equation}\label{eq:screen}
+ h_{it}=\begin{cases}
+ 1,& |M_{it}|\geq2,\quad \max M_{it}/\min M_{it}\leq2.5,\\[-1pt]
+   & \text{and }\med(M_{it})/P_{it}<0.85,\\
+ 0,&\text{otherwise}.
+ \end{cases}
+\end{equation}
+The ratio test limits disagreement among methods. The cutoffs are inherited design choices. Missing estimates can therefore leave a stock eligible even at a high price. The rule evaluates central estimates, independent of the width of the reported valuation bands.
+
+\begin{procedure}{Algorithm 1. Form the paired equity baskets}
+\item Rank current members by the available monthly score.
+\item For each of the first 20 names, assemble dated estimates and compute $h_{it}$ using~\eqref{eq:screen}. Set all other flags to zero.
+\item For $v=0,1$, pass the list with $v h_{it}=0$ to execution. Take the first ten eligible names with tradable opens, or all available names if fewer.
+\item Shift the selected weight scores by subtracting their minimum and adding $0.01$. Normalize, redistribute excess and shortfall around the 5\% and 15\% levels for up to ten passes, and renormalize to obtain $\mathbf p_t^v$.
+\end{procedure}
+
+Because scores are shifted within the selected set, a change in the lowest score can alter allocations to every common stock. The redistribution levels are inputs to the procedure. Final normalization and execution can move positions beyond them.
+
+\subsection{Frozen Allocation and News Adjustment}
+We train two agents using the official FinRL interface~\cite{liu2021finrl}. Stable-Baselines3~\cite{raffin2021sb3} implements proximal policy optimization (PPO)~\cite{schulman2017ppo} and synchronous advantage actor--critic (A2C)~\cite{sb3a2c271}. Each of five fitted policies uses its own previous action, initialized at one, for deterministic inference. Define the base multiplier $m_t$ as their arithmetic mean if $R=1$ and as one otherwise. The engine trades the average instruction once.
+
+The news switch uses archived scores from a classifier inspired by FinGPT~\cite{yang2023fingpt}. The implementation adapted a GPT-2 small model~\cite{radford2019gpt2} with a low-rank update to three answer scores on Financial PhraseBank~\cite{malo2014debt}. It uses no official FinGPT checkpoint. For a headline, the score is the positive probability plus half the neutral probability. We average within calendar days, assign 0.5 to empty days, then average the seven days in $[s_t-7,s_t)$ to obtain $z_t$. With $G$ indicating whether the news adjustment is enabled,
+\begin{equation}\label{eq:budget}
+ b_t=0.95\,\clip_{[0.10,1]}\!\left(m_t+0.084G(z_t-0.5)\right).
+\end{equation}
+Clipping projects onto the stated interval. The coefficient retains the course news loading $0.70\times0.12$. At full base exposure favorable news cannot raise the budget.
+
+\begin{procedure}{Algorithm 2. Replay one policy and news setting}
+\item Freeze the trained policy parameters. Initialize both accounts with \$100,000 and no stock holdings.
+\item Each week, evaluate each frozen policy using lagged SPY features and its previous action. Compute~\eqref{eq:budget} once.
+\item Apply Algorithm 1. For each account, multiply its own opening wealth by $\mathbf w_t^v$, divide each target by the opening price, and round down to whole shares.
+\item Process eligible orders, debit costs, and mark holdings at each close. Carry cash and shares into the next week.
+\item Pair the ledgers by date. Compute $\Delta C$, $D^0-D^1$, and attribution on the same closing interval.
+\end{procedure}
+
+A purchase or sale costs one basis point (bp) of commission plus five bp of slippage. The engine skips non-exit adjustments below both \$1,000 and 3\% of account value and restricts partial reductions during the first five trading sessions of a position. Full exits are exempt from the small-trade rule. Rebuilding cash and holdings independently from trades checks that the same accounting convention applies to both arms.

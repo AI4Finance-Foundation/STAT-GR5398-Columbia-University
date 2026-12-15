@@ -1,0 +1,18 @@
+\begin{table}[t]
+\centering\small
+\caption{Value of screening in validation (110 minus 010). $S$ is in percentage points and $\Delta U_1$ in score points. Tail depth averages the deepest 5\% of daily observations.}
+\label{tab:price}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+Policy & Depth measure & $S$ & $\lambda^\star$ & $\Delta U_1$\\
+\midrule
+PPO & Maximum & 2.155 & 0.882 & $+0.254$\\
+    & Mean & 1.058 & 1.796 & $-0.842$\\
+    & Tail & 2.205 & 0.862 & $+0.305$\\
+\midrule
+A2C & Maximum & 1.268 & 1.806 & $-1.022$\\
+    & Mean & 0.315 & 7.280 & $-1.976$\\
+    & Tail & 1.247 & 1.837 & $-1.043$\\
+\bottomrule
+\end{tabular*}
+\end{table}

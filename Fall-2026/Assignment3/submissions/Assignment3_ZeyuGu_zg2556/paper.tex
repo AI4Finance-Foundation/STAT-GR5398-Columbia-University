@@ -1,0 +1,33 @@
+\documentclass[conference]{IEEEtran}
+\input{style}
+\hypersetup{pdftitle={The Cost of Valuation Screening under Learned Equity Budgets},pdfauthor={Zeyu Gu}}
+\begin{document}
+\title{The Cost of Valuation Screening\\under Learned Equity Budgets}
+\author{\IEEEauthorblockN{Zeyu Gu}
+\IEEEauthorblockA{Department of Statistics, Columbia University\\New York, NY, USA \quad zg2556}}
+\maketitle
+
+\begin{abstract}
+Growth portfolios often use valuation to decide which stocks to own and a separate trading policy to decide how much to invest.
+When the combined portfolio falls behind, a manager must distinguish missed winners from changes in exposure and determine what the smaller drawdown was worth.
+In this paper, we propose a novel scheme that does both by replaying each equity budget with and without a FinRobot valuation screen.
+Freezing the allocation policy lets us trace a rejected stock through its replacement, the resulting trades, and the daily wealth path.
+First, in 2022--2023 the screen removed stocks whose prior 63-day returns exceeded those of their replacements by 12.93 percentage points, yet their next-week advantage was statistically inconclusive.
+Secondly, with news disabled, screening reduced cumulative net return by 1.90 percentage points under PPO and 2.29 under A2C, while substitutions lowered basket beta and average equity exposure edged up.
+Thirdly, each point of maximum drawdown avoided cost 0.88 points of return under PPO and 1.81 under A2C, so equal pricing favors screening only under PPO.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Equity valuation, portfolio attribution, reinforcement learning, drawdown, transaction costs.
+\end{IEEEkeywords}
+
+\input{sections/introduction}
+\input{sections/related}
+\input{sections/model}
+\input{sections/method}
+\input{sections/analysis}
+\input{sections/evaluation}
+\input{sections/conclusion}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}
