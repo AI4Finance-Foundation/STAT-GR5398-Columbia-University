@@ -1,0 +1,35 @@
+\begin{table*}[t]
+  \centering
+  \caption{Validation performance, 2022--2023. The digits switch valuation, learned allocation and news on (1) or off (0), in that order. The first four portfolios are shared by PPO and A2C. MDD is maximum drawdown depth. Returns and costs are cumulative. The last two rows replay trades without fees or slippage.}
+  \label{tab:performance}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.14}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
+    \toprule
+    Group & Strategy & Return (\%) & Sharpe & MDD (\%) & Turnover ($\times$/yr) & Cost (USD) & Trades \\
+    \midrule
+    General & Selection (000) & $-6.240$ & $0.028$ & $42.52$ & $9.71$ & $851.40$ & 303 \\
+    Valuation & Filter (100) & $-3.815$ & $0.063$ & $38.99$ & $11.05$ & $1001.72$ & 358 \\
+    News & Headlines (001) & $-6.222$ & $0.028$ & $42.52$ & $9.71$ & $851.30$ & 305 \\
+    Valuation and news & Filter and headlines (101) & $-3.778$ & $0.064$ & $38.99$ & $11.06$ & $1001.98$ & 361 \\
+    \midrule
+    Simple & Course trailing P/E & $-1.25$ & $0.108$ & $34.94$ & $10.87$ & $1018.29$ & 380 \\
+    Simple & SMA200 & $6.573$ & $0.253$ & $35.66$ & $11.70$ & $1133.31$ & 352 \\
+    Risk engine & Neutral score & $3.786$ & $0.194$ & $27.70$ & $7.88$ & $778.82$ & 403 \\
+    \midrule
+    PPO & 010 & $-0.131$ & $0.124$ & $38.00$ & $11.42$ & $1080.38$ & 508 \\
+    PPO & 110 & $-2.032$ & $0.078$ & $35.84$ & $12.41$ & $1182.03$ & 538 \\
+    PPO & 011 & $-0.113$ & $0.124$ & $38.00$ & $11.42$ & $1080.14$ & 508 \\
+    PPO & 111 & $-2.069$ & $0.077$ & $35.76$ & $12.40$ & $1180.34$ & 539 \\
+    \midrule
+    A2C & 010 & $0.134$ & $0.114$ & $32.15$ & $10.58$ & $1069.82$ & 561 \\
+    A2C & 110 & $-2.156$ & $0.054$ & $30.88$ & $11.61$ & $1174.13$ & 585 \\
+    A2C & 011 & $0.171$ & $0.115$ & $32.13$ & $10.58$ & $1070.23$ & 562 \\
+    A2C & 111 & $-2.089$ & $0.055$ & $30.87$ & $11.60$ & $1174.04$ & 584 \\
+    \midrule
+    Zero fee & Selection (000) & $-5.19$ & $0.048$ & $42.36$ & $9.72$ & $0.00$ & 301 \\
+    Zero fee & Filter (100) & $-2.51$ & $0.088$ & $38.59$ & $11.08$ & $0.00$ & 359 \\
+    \bottomrule
+  \end{tabular*}
+\end{table*}

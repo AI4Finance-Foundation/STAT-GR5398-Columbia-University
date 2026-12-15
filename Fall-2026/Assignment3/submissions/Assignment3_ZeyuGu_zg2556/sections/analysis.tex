@@ -1,0 +1,51 @@
+\section{Performance Analysis}\label{sec:analysis}
+\subsection{What a Fixed Budget Identifies}
+Fix a policy and news setting and consider a single trading week. The two accounts start with the same previous action at the beginning of the sample. Since the market input is common and the policy recursion uses only that input and its own previous action, induction gives the same multiplier in both accounts at every subsequent date. By~\eqref{eq:target},
+\begin{equation}
+ \mathbf 1^\top\Delta\mathbf w_t=0,\qquad
+ \|\Delta\mathbf w_t\|_1=b_t\|\Delta\mathbf p_t\|_1.
+\end{equation}
+A veto reallocates the target equity budget. A smaller budget attenuates the absolute weight change for a given pair of lists. These identities leave room for different realized equity shares because the two accounts can hold different quantities, have different wealth, or be unable to sell a stock.
+
+To measure risk within the equity allocation, estimate each stock's slope $\beta_{it}$ from a regression of daily returns on SPY with an intercept over the preceding $L=63$ sessions. Normalize actual post-trade market values over quoted names with valid slopes, extending each vector $\mathbf q_t^v$ by zeros on the union of covered names. Suppressing $t$, set $\beta_B^v=(\mathbf q^v)^\top\boldsymbol\beta$. Then
+\begin{align}
+ \Delta\beta_B&=\sum_i\Delta q_i(\beta_i-\beta_B^0),\label{eq:beta}\\
+ |\Delta\beta_B|&\leq\tfrac12\|\Delta\mathbf q\|_1
+       (\max_i\beta_i-\min_i\beta_i).\label{eq:bound}
+\end{align}
+Equation~\eqref{eq:beta} holds because the weight differences sum to zero. The positive and negative differences each have mass $\|\Delta\mathbf q\|_1/2$. Placing them at opposite extremes gives~\eqref{eq:bound}. Thus even large substitutions have little effect on beta when the eligible stocks have similar slopes. We group terms in~\eqref{eq:beta} by names held in just one account and names held in both. Centering at the unscreened beta fixes an accounting convention for those groups. Another center leaves the total unchanged but can change the group shares.
+
+\subsection{Reconciling the Net Return Difference}
+For each trading day after the initial close, split the return into overnight and intraday intervals. Use old holdings overnight and post-trade shares intraday. The denominators are the preceding close and opening wealth before fees, respectively. In each interval $j$, let $e_j$ be stock value divided by the relevant denominator, $s_j^{\rm eq}$ the return on those stocks, and $f_j$ the direct cost fraction. With idle cash earning zero, the portfolio interval return $u_j=e_js_j^{\rm eq}-f_j$ satisfies
+\begin{equation}\label{eq:ledger}
+ \Delta u_j=\underbrace{\bar e_j\Delta s_j^{\rm eq}}_{\text{stock mix}}
+ +\underbrace{\bar s_j^{\rm eq}\Delta e_j}_{\text{exposure}}
+ -\underbrace{\Delta f_j}_{\text{fees}}.
+\end{equation}
+The midpoint rule splits the product difference exactly. Two portfolios with the same mean exposure can still have different exposure contributions if one holds more stock on falling days. This accounting uses the entire book, including carried prices, whereas~\eqref{eq:beta} uses the quoted subset.
+
+Define $k(x,y)=[\log(1+x)-\log(1+y)]/(x-y)$ with $k(x,x)=1/(1+x)$. For each term $a_j$ on the right of~\eqref{eq:ledger}, compute its linked contribution~\cite{carino1999link}
+\begin{equation}\label{eq:link}
+ A=\sum_j a_j\,\frac{k(u_j^1,u_j^0)}{k(C^1,C^0)}.
+\end{equation}
+Summing the three contributions replaces $a_j$ with $\Delta u_j$. The numerator then sums to the log ratio of terminal growth factors, so division gives exactly $\Delta C$. Direct charges in this identity exclude indirect changes to later orders caused by a lower cash balance. A separate zero-cost replay can capture those changes.
+
+\subsection{The Price of Protection}
+Let $S=D^0-D^1$ be the depth saved. For $S>0$ and $\Delta C<0$, the screen wins for
+\begin{equation}\label{eq:price}
+ \Delta U_\lambda=\Delta C+\lambda S>0
+ \quad\Longleftrightarrow\quad
+ \lambda>\lambda^\star=-\Delta C/S.
+\end{equation}
+At equality the investor is indifferent. When $S=0$, net return decides. The threshold becomes unstable as a small positive $S$ approaches zero. The slope of $\lambda^\star$ with respect to $S$ is $\Delta C/S^2$, so a modest change in the measured protection can materially change the implied price. Both quantities use the same horizon. Replacing cumulative return with annualized return would change the units of the comparison.
+
+A manager with a hard depth limit $d_{\max}$ can instead maximize $C^v$ over the two paths satisfying $D^v\leq d_{\max}$. If $D^1<D^0$ and $\Delta C<0$, the screen is uniquely preferred only for $D^1\leq d_{\max}<D^0$. Below this interval neither path qualifies. This is an evaluation of historical compliance. It offers no mechanism to guarantee a future limit.
+
+\subsection{Uncertainty in Weekly Comparisons}
+Stock substitutions recur across adjacent weeks and rolling beta estimates overlap. For a weekly difference $x_t$ with $m>1$ valid weeks, let $y_t=x_t-\hat\mu$ on those weeks and zero elsewhere, where $\hat\mu$ is the valid-week mean. A Bartlett-weighted heteroskedasticity and autocorrelation consistent (HAC) estimator~\cite{newey1987hac} uses
+\begin{equation}
+ \widehat{\mathrm{Var}}(\hat\mu)=
+ \frac{A_0+2\sum_{\ell=1}^{h}(1-\ell/(h+1))A_\ell}{m(m-1)},
+\end{equation}
+where $A_\ell=\sum_{t=\ell+1}^{T}y_ty_{t-\ell}$ for $\ell=0,\ldots,h$.
+Keeping the calendar gaps avoids treating distant events as consecutive. We report exploratory normal intervals with $h=4$ weeks for candidate comparisons and $h=12$ for basket betas. These intervals apply to weekly means. A maximum drawdown depends on the order of the entire path and requires a separate sensitivity analysis.
