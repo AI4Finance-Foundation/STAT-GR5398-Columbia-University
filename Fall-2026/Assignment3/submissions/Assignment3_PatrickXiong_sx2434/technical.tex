@@ -1,0 +1,127 @@
+\newcommand{\compactmath}{%
+\setlength{\abovedisplayskip}{3pt}\setlength{\belowdisplayskip}{3pt}%
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{2pt}%
+\setlength{\parskip}{2.6pt}}
+\newcommand{\techline}[2]{\par{\small\raggedright\textbf{#1}\enspace #2\par}}
+\newcommand{\notationpanel}{%
+\tabcap{fields}{Net asset value (NAV) and signals.}
+{\small\setlength{\tabcolsep}{2.6pt}\renewcommand{\arraystretch}{1.02}%
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+Index or variable & Meaning and unit\\\midrule
+$i\in\mathcal U_t,\ N_t$ & Stock in dated universe of size $N_t$\\
+$t=1,\ldots,T$ & Weekly rebalance index\\
+$j\in\{A,B\}$ & Selection, selection with filter\\
+$\mathcal F_{t^-}$ & Information through the prior close\\
+$\mathcal M_{it}\subseteq\{1,2,3\}$ & Valid methods at the signal date\\
+$P_{it},U_{itm},O_{it}$ & Prior close, upper, open (USD/share)\\
+$w_{it},q_{it},W_t$ & Target fraction, shares held, opening NAV\\
+$V_{js},\ \bar V_j$ & Net close $s=1,\ldots,n$ and mean (USD)\\
+$T_j,g_j,\tau_j$ & Traded USD, net CAGR, NAV/year\\
+\bottomrule
+\end{tabularx}\par}}
+\newcommand{\systempanel}{%
+\techline{Target book}{Long only, 5\% reserve (Table~\ref{tab:config}).}
+\begin{equation}\label{eq:limits}
+\begin{gathered}
+ w_{it}\ge 0,\quad {\textstyle\sum_i} w_{it}\le 1,\quad
+ |\{i:w_{it}>0\}|\le 10,\\
+ q_{it}\in\mathbb Z_{\ge 0},\qquad
+ 1.0006\,O_{it}\,b_{it}\le K_{it}.
+\end{gathered}
+\end{equation}
+\techline{Per buy}{$b_{it}$ shares, tradable $O_{it}>0$, cash $K_{it}$ in USD immediately before the order, sales first.}}
+\newcommand{\signalpanel}{%
+\techline{Signals (Table~\ref{tab:fields})}{$P_{it},\mathcal M_{it},U_{itm}$ measurable at $\mathcal F_{t^-}$ for valid $m$. Missing method or price tie, zero votes.}
+\begin{equation}\label{eq:vote}
+ v_{it}={\textstyle\sum_{m\in\mathcal M_{it}}}\mathbf1\{P_{it}>U_{itm}\},
+ \quad \text{B veto}\iff v_{it}\ge 2 .
+\end{equation}}
+\newcommand{\objectivepanel}{%
+\techline{Paired target}{Net loss, growth and turnover.}
+\begin{equation}\label{eq:loss}
+ D_j=\max_{1\le s\le n}\left(1-\frac{V_{js}}{\max_{1\le u\le s}V_{ju}}\right).
+\end{equation}
+\begin{equation}\label{eq:comparison}
+ \boldsymbol{\Delta}=(D_A-D_B,\quad g_B-g_A,\quad \tau_B-\tau_A).
+\end{equation}
+\techline{Consistent protection}{$D_A-D_B>0$ in every split. Rates in~\eqref{eq:rates}, changes in Table~\ref{tab:changes}.}}
+\newcommand{\valuationpanel}{%
+\techline{DCF}{$R_0$ trailing revenue/share, $x$ initial growth, $k=1,\ldots,10$. Base $b$ median of four year-on-year rates from eight quarters, clipped to $[-10\%,30\%]$.}
+\begin{equation}\label{eq:growthpath}
+ R_k=R_{k-1}\left(1+x+\frac{k-1}{9}(0.025-x)\right).
+\end{equation}
+\techline{Cash flows}{EBITDA, D\&A, capex fractions $\mu,d,c$ of sales. Tax $z$, terminal growth $h$, $a=\min(d,c)$, zero working capital investment.}
+\begin{equation}\label{eq:cashflows}
+\begin{aligned}
+ F_k &= R_k[(\mu-d)(1-z)+d-c],\\
+ F_* &= R_{10}[(\mu-a)(1-z)-a h].
+\end{aligned}
+\end{equation}
+\techline{Per share}{WACC $r$, net debt $N_0$, terminal base $F_*$.}
+\begin{equation}\label{eq:dcfprice}
+ X(x,r,h)=\sum_{k=1}^{10}\frac{F_k}{(1+r)^k}
+ +\frac{F_*(1+h)}{(r-h)(1+r)^{10}}-N_0.
+\end{equation}
+\techline{Base rate $r_0$}{Ten-year Treasury, SPY beta, 5\% equity premium, 2\% debt spread.}
+\techline{DCF and peer P/E}{Filings released before the signal date, latest quarter end at most 185 days old.}
+\techline{Peer P/E}{Four-quarter EPS $E_i>0$. Same-sector index peers $\mathcal P_i$, excluding $i$, positive prices and EPS, $|\mathcal P_i|\ge 5$. Empirical quantiles $\mathcal Q_p$, $p\in\{.25,.50,.75\}$.}
+\begin{equation}\label{eq:peer}
+ X^{\mathrm{PE}}_{i,p}=E_i\mathcal Q_p(\{P_\ell/E_\ell:\ell\in\mathcal P_i\}).
+\end{equation}
+\techline{Historical EV/EBITDA}{Prior month-ends $u$ in five years. Price $P_u$, net debt $N_u$ and positive trailing EBITDA $Y_u$ per share. Current $N_0,Y_0$.}
+\begin{equation}\label{eq:history}
+ \kappa_u=\frac{P_u+N_u}{Y_u},\qquad
+ X^{\mathrm{hist}}_p=Y_0\mathcal Q_p(\{\kappa_u\})-N_0.
+\end{equation}
+\techline{Validity}{$Y_0>0$, 12 or more positive multiples, positive lower equity estimate.}}
+\newcommand{\rangeoperations}{%
+\given{Dated inputs in $\mathcal F_{t^-}$, stock $i$, Eqs.~\eqref{eq:growthpath}--\eqref{eq:history}.}
+\step{Base $x=b$, $(r,h)=(r_0,.025)$, $X_0=X(b,r_0,.025)$.}
+\step{Grid $\mathcal G$ of valid $X(b,r,h)$ at $r\in\{r_0-.01,r_0,r_0+.01\}$ and $h\in\{.02,.025,.03\}$.}
+\step{Joint stresses $X_{\pm}=X(b\pm .05,r_0\mp .01,.025\pm .005)$.}
+\step{Validity per case $r-h\ge .015$, $F_*>0$, finite $X>0$. Required $X_0,X_-,X_+$, optional individual grid cells.}
+\step{DCF set $S=\mathcal G\cup\{X_0,X_-,X_+\}$, triple $(\min S,X_0,\max S)$. Independent P/E and historical triples in ascending $p$.}
+\returns{Valid method triples $(L_m,M_m,U_m)$ in USD/share.}}
+\newcommand{\medianpanel}{%
+\topic{Median reformulation}
+\techline{Three valid bounds}{$U_{(1)}\le U_{(2)}\le U_{(3)}$, prior close $P$.}
+\[
+  \sum_{m=1}^3 \mathbf1\{P>U_m\}\ge 2
+  \quad\Longleftrightarrow\quad P>U_{(2)} .
+\]
+\techline{Two available}{$P>\max_{m\in\mathcal M_{it}}U_m$ for a veto. No veto for $|\mathcal M_{it}|<2$.}
+\techline{Report}{Median of at least two centers $M_m$, range $[\min_m L_m,\max_m U_m]$. Individual votes in~\eqref{eq:vote}.}}
+\newcommand{\intuitpanel}{%
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\techline{Intuit}{November 1, 2019. Close \$243.25, USD/share, full-precision comparison.}
+{\small\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Method & Center & Upper & Close $-$ upper & Vote\\\midrule
+\readrows tables/intuit_votes.tex
+\bottomrule
+\end{tabular*}\par}
+\techline{Medians}{Center \$144.34, upper \$228.49. November 4 holdings in Figure~\ref{fig:flow}.}
+\end{minipage}\par}
+\newcommand{\sharepanel}{%
+\techline{Opening targets}{Whole shares, available opens only.}
+\begin{equation}\label{eq:shares}
+ q^*_{it}=\left\lfloor\frac{0.95\,w_{it}W_t}{O_{it}}\right\rfloor .
+\end{equation}
+\techline{Trade limits}{Non-exit orders below both \$1,000 and 3\% of equity omitted. Five-session restriction on partial sales. Actual shares $q_{it}$ potentially different from $q^*_{it}$.}}
+\newcommand{\voteoperations}{%
+\given{Candidates $\mathcal G_t$, scores, current shares $q^-_{it}$ and cash.}
+\step{Keep $\mathcal G_t$ for A and $\{i\in\mathcal G_t:v_{it}<2\}$ for B (Alg.~\ref{alg:ranges}, \eqref{eq:vote}).}
+\step{Check membership and opens, then rank for $w_{it}$.}
+\step{Apply trade limits to signed share deltas $q^*_{it}-q^-_{it}$ from~\eqref{eq:shares}.}
+\step{Sort by ascending delta. Execute sells first, then buys in ascending order of requested shares. Equal deltas have no explicit ticker tie-break.}
+\step{Update cash after each fill. Insufficient cash under~\eqref{eq:limits} can leave later buys partially filled or unfilled.}
+\returns{Positions $q_{it}$ and remaining cash after fees.}}
+\newcommand{\metricspanel}{%
+\techline{Utility}{Net CAGR $g_j$, signed DD $-D_j$, Sharpe ($r_f=0$), Calmar $g_j/D_j$ if $D_j>0$, IC (Table~\ref{tab:signals}).}
+\begin{equation}\label{eq:rates}
+ g_j=\left(\frac{V_{jn}}{V_{j1}}\right)^{\!252/(n-1)}-1,\qquad
+ \tau_j=\frac{252\,T_j}{n\,\bar V_j}.
+\end{equation}
+\techline{Cost}{Trades, turnover $\tau_j$ on gross buys and sells $T_j$. Annual bp of mean NAV $=$ rate per side (bp) $\times\tau_j$.}}
