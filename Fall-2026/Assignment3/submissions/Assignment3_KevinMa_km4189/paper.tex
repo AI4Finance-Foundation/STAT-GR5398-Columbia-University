@@ -1,0 +1,1570 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{algorithm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{balance}
+\usepackage{cite}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+
+\begin{document}
+
+% ==============================================================================
+% 0. TITLE
+% ==============================================================================
+\title{Risk-Constrained Hybrid Market Timing for
+Machine Learning--Selected Equity Portfolios:
+A Point-in-Time Empirical Study}
+
+\author{
+    \IEEEauthorblockN{Kevin Ma (km4189)}
+    \IEEEauthorblockA{
+        Department of Statistics, Columbia University\\
+        New York, NY, USA\\
+        Email: km4189@columbia.edu
+    }
+}
+
+\maketitle
+
+% ==============================================================================
+% 1. ABSTRACT (EXACTLY 7 SENTENCES)
+% ==============================================================================
+
+\begin{abstract}
+Market exposure control is essential for managing
+downside risk in machine learning--selected equity
+portfolios.
+However, changing market regimes, delayed trading
+opportunities, and the risk of missing market
+recoveries complicate effective timing decisions.
+In this paper, we propose a novel scheme that
+dynamically adjusts portfolio exposure through
+a risk-constrained hybrid timing architecture.
+The basic idea is to combine an interpretable
+risk-budget rule with complementary learning-based
+residual adjustments under strict point-in-time
+information constraints.
+First, we construct a volatility-based exposure
+controller with deterministic emergency risk caps.
+Secondly, we integrate a frozen contextual-bandit
+model and a gated recurrent unit (GRU) rolling forecaster through
+an asymmetric decision hierarchy with conditional
+recovery mechanisms.
+Thirdly, chronological backtests demonstrate reduced
+volatility and maximum drawdown across all three
+evaluation periods, including a held-out drawdown
+improvement from 30.53\% to 25.29\%, although
+cumulative return and Sharpe ratio decline relative
+to the selection-only portfolio in the held-out period.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Market Timing, Portfolio Risk Management,
+Contextual Bandits, Gated Recurrent Units,
+Point-in-Time Evaluation, Quantitative Finance, AI4Finance
+\end{IEEEkeywords}
+
+% ==============================================================================
+% 2. INTRODUCTION (5 PARAGRAPHS)
+% ==============================================================================
+
+\section{Introduction}
+\label{sec:introduction}
+
+Machine learning has become an important tool for
+cross-sectional stock selection, but selecting
+promising securities does not independently resolve
+the problem of aggregate market exposure. Effective
+exposure control has practical applications in
+systematic equity funds, risk-managed investment
+portfolios, and automated trading systems.
+However, changing market regimes, delayed execution,
+and the asymmetric consequences of market declines
+and recoveries make reliable timing decisions
+difficult.
+
+Traditional momentum and volatility-based
+strategies~\cite{moskowitz2012momentum,moreira2017volatility}
+provide interpretable exposure decisions but may react
+slowly to abrupt market reversals. Learning-based
+approaches~\cite{lim2019momentum,liu2020finrl}
+offer greater flexibility but introduce additional
+estimation uncertainty and may produce unstable
+decisions under changing market conditions.
+A practical timing framework should therefore
+combine transparent risk constraints with adaptive
+decision mechanisms while preserving sufficient
+upside participation.
+
+The preceding stock-selection study raised a separate
+question: how much capital should be invested in the
+selected stocks? During development, frozen and rolling
+learners did not consistently improve upon a simple risk
+rule. This motivated the residual approach: the rule
+sets the starting exposure and the learners adjust it
+selectively. The scalar interface of modular trading
+systems~\cite{yang2026finrlx} makes this separation possible
+without changing the stock-selection mechanism.
+
+In this paper, we propose a novel hybrid market
+timing scheme that combines rule-based risk control,
+residual action-value learning, and recurrent market
+forecasting. The proposed architecture preserves
+point-in-time validity and prioritizes defensive
+decisions while permitting conditional market
+participation. First, we establish a continuous
+volatility-based exposure controller with explicit
+emergency constraints. Secondly, we integrate a
+regularized contextual-bandit model and a GRU-based
+rolling forecaster using asymmetric residual fusion
+and recovery mechanisms. Thirdly, we evaluate the
+marginal contribution of the proposed scheme through
+chronological portfolio backtests, standalone timing
+comparisons, parameter sensitivity analysis, and
+historical crisis diagnostics.
+
+The remainder of this paper is organized as follows.
+Section~\ref{sec:related} reviews related work.
+Section~\ref{sec:model} introduces the system model
+and problem formulation.
+Section~\ref{sec:solution} details the proposed scheme.
+Section~\ref{sec:analysis} presents the theoretical
+and computational analysis.
+Section~\ref{sec:eval} reports experimental evaluations,
+and Section~\ref{sec:conclusion} concludes the paper.
+
+
+% ==============================================================================
+% 3. RELATED WORKS (May be merged into Introduction for NeurIPS-style venues)
+% ==============================================================================
+
+\section{Related Works}
+\label{sec:related}
+
+Existing research relevant to market exposure control
+can be classified into three categories: rule-based
+timing strategies, learning-based trading methods,
+and modular quantitative trading infrastructures.
+
+\textbf{Rule-based timing strategies.}
+Traditional approaches determine market exposure
+using observable indicators and predefined trading
+rules. Moskowitz et al.~\cite{moskowitz2012momentum}
+document the effectiveness of time-series momentum
+across multiple asset classes, while Moreira and
+Muir~\cite{moreira2017volatility} investigate
+monthly scaling by inverse lagged realized variance. Our
+weekly rule instead uses inverse volatility with explicit
+shock caps. Such rules are interpretable but do not learn
+incremental exposure adjustments and may remain defensive
+after a rapid reversal.
+
+\textbf{Learning-based trading methods.}
+Machine learning provides more flexible mechanisms
+for representing nonlinear market dynamics and
+constructing trading policies. Lim et
+al.~\cite{lim2019momentum} jointly learn trend estimation and position sizing
+by optimizing Sharpe in volatility-scaled momentum strategies,
+while FinRL~\cite{liu2020finrl} provides a framework
+for reinforcement learning-based financial decision
+making. However, greater model flexibility does not
+necessarily guarantee robust portfolio performance
+under changing market conditions. Our approach
+restricts learned decisions to incremental adjustments
+around an interpretable reference policy rather than
+replacing the risk controller entirely.
+
+\textbf{Modular quantitative trading infrastructures.}
+Qlib~\cite{yang2020qlib} provides an AI-oriented
+platform for quantitative investment research, while
+FinRL-X~\cite{yang2026finrlx} establishes a
+weight-centric architecture integrating stock
+selection, allocation, timing, and execution.
+These frameworks provide the infrastructure for
+systematic evaluation but leave the design of
+individual exposure policies as a separate research
+problem. Building upon this modular perspective,
+our study isolates market timing and investigates
+its marginal contribution under point-in-time
+information and weekly execution constraints.
+
+
+% ==============================================================================
+% 4. SYSTEM MODEL AND PROBLEM FORMULATION
+% ==============================================================================
+
+
+\section{System Model and Problem Formulation}
+\label{sec:model}
+
+\subsection{Notations}
+
+Scalars, vectors, and matrices are denoted by lowercase,
+bold lowercase, and bold uppercase letters, respectively.
+The operators $(\cdot)^\top$, $\|\cdot\|_2$, and
+$\mathbb{E}[\cdot]$ denote transpose, Euclidean norm,
+and mathematical expectation. Table~\ref{tab:notation}
+summarizes the principal notations. NAV denotes net asset value; QQQ
+and SPY are the Invesco QQQ Trust and SPDR S\&P 500 ETF
+Trust. VIX denotes the Cboe Volatility Index.
+
+\begin{table}[htbp]
+\centering
+\caption{Principal Mathematical Notations}
+\label{tab:notation}
+\small
+\begin{tabular}{cl}
+\toprule
+Symbol & Description \\
+\midrule
+$t,j$ & Daily and weekly decision indices \\
+$\tau_j$ & Information cutoff for rebalance $j$ \\
+$\mathcal{F}_t$ & Point-in-time information set \\
+$N_j$ & Number of selected securities \\
+$\mathbf{b}_j,\mathbf{w}_j$ & Base and target portfolio weights \\
+$q_j,e_j$ & Reference and final exposure \\
+$c_j$ & Emergency exposure cap \\
+$V_t$ & Portfolio net asset value \\
+$P_t,I_t$ & QQQ closing price and VIX level \\
+$\mathbf{X}_t,\mathbf{y}_t$ & GRU input and prediction target \\
+$R_j,D_j$ & Reference portfolio return and drawdown \\
+$L,H$ & Sequence length and forecast horizon \\
+$\rho,\kappa$ & Investment fraction and trading cost \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{System Model}
+
+The system consists of selection, valuation, and timing
+modules. The course-provided selection model constructs
+a portfolio of up to ten growth and technology stocks
+using monthly machine learning predictions. Valuation
+remains unchanged, allowing the marginal contribution
+of timing to be evaluated independently.
+
+Let $\mathbf{b}_j\in\mathbb{R}^{N_j}$ denote the
+base portfolio weights. The portfolio interface is
+
+\begin{equation}
+    \mathbf{w}_j=\rho e_j\mathbf{b}_j,
+    \qquad \rho=0.95,
+    \label{eq:target_weights}
+\end{equation}
+
+subject to
+
+\begin{equation}
+    b_{i,j}\geq0,\quad
+    \sum_i b_{i,j}\leq1,\quad
+    N_j\leq10,\quad e_j\in[0,1].
+\end{equation}
+
+The remaining capital is allocated to cash. Timing
+therefore modifies aggregate exposure without directly
+changing relative target weights; shorting and leverage
+are excluded.
+
+The information filtration satisfies
+$\mathcal{F}_s\subseteq\mathcal{F}_t$ for $s\leq t$.
+All exposure decisions obey
+
+\begin{equation}
+    e_j=\pi(\mathcal{F}_{\tau_j}),
+    \label{eq:exposure_policy}
+\end{equation}
+
+where $\pi$ denotes the timing policy. The course
+\texttt{DataView} interface restricts observations
+to the corresponding information cutoff.
+
+Decisions use information available by the preceding
+session's close and are executed at the first trading
+session's opening price each week. Transaction costs are
+
+\begin{equation}
+    C_j=\kappa\sum_{i\in\mathcal{T}_j}
+    p_{i,j}^{\mathrm{open}}|\Delta n_{i,j}|,
+    \quad \kappa=0.0006,
+    \label{eq:transaction_cost}
+\end{equation}
+
+where $\mathcal{T}_j$ is the traded security set and
+$\Delta n_{i,j}$ denotes executed share changes.
+The backtester additionally imposes whole-share sizing,
+joint USD~1,000 and 3\% small-trade thresholds (both
+conditions must hold to skip a non-exit trade), and a
+five-session restriction on partial reductions. Realized
+weights can therefore differ from targets.
+
+\subsection{Signal and Stochastic Process Model}
+
+Market observations are treated as stochastic processes
+without imposing stationarity or Gaussianity.
+Define trailing QQQ returns by
+
+\begin{equation}
+    r_{t,k}^{Q}=P_t/P_{t-k}-1,
+\end{equation}
+
+and define $r_{t,k}^{S}$ analogously for SPY.
+Let $\sigma_{t,20}$ denote annualized sample volatility
+estimated from the latest 20 daily QQQ returns.
+
+Define $\operatorname{clip}_{[a,b]}$ as element-wise clipping to $[a,b]$. The six-dimensional daily input is
+
+\begin{equation}
+\mathbf{x}_t=\operatorname{clip}_{[-3,3]}
+\begin{bmatrix}
+r_{t,1}^{Q}/0.025\\
+r_{t,5}^{Q}/0.075\\
+r_{t,5}^{S}/0.060\\
+\sigma_{t,20}/0.35\\
+I_t/25-1\\
+(I_t/I_{t-5}-1)/0.35
+\end{bmatrix}.
+\label{eq:daily_features}
+\end{equation}
+
+The input matrix $\mathbf{X}_t\in\mathbb{R}^{20\times6}$
+contains the latest $L=20$ observations.
+Fixed scaling constants avoid normalization using
+future sample statistics.
+
+The macroeconomic series BAA10Y (Baa corporate yield
+minus the 10-year Treasury yield) and T10Y2Y (10-year
+minus 2-year Treasury yield) are aligned by past-only
+forward filling and lagged one trading observation.
+BAA10Y enters the second-stage predictor; T10Y2Y is
+retained in the broader state. Neither is a direct GRU
+input.
+
+For $g_{t,k}=P_{t+k}/P_t-1$ and $H=5$, the
+supervised target is
+
+\begin{equation}
+\mathbf{y}_t=
+\operatorname{clip}_{[-2,2]}
+\left(
+\frac{1}{0.08}
+\begin{bmatrix}
+\min_{1\leq k\leq H}g_{t,k}\\
+\max_{1\leq k\leq H}g_{t,k}\\
+g_{t,H}
+\end{bmatrix}
+\right).
+\label{eq:gru_labels}
+\end{equation}
+
+These targets describe minimum, maximum, and terminal
+forward returns rather than conventional peak-to-trough
+drawdown.
+
+Annual GRU checkpoints minimize the Smooth L1 loss
+
+\begin{equation}
+\mathcal{L}_{\mathrm{GRU}}(\theta)=
+\frac{1}{3|\mathcal{D}_y|}
+\sum_{t\in\mathcal{D}_y}\sum_{m=1}^{3}
+\ell_{0.25}(\widehat y_{t,m}-y_{t,m}),
+\label{eq:gru_loss}
+\end{equation}
+
+where $\widehat{\mathbf{y}}_t=f_\theta(\mathbf{X}_t)$
+and
+
+\begin{equation}
+\ell_\delta(a)=
+\begin{cases}
+a^2/(2\delta), & |a|<\delta,\\
+|a|-\delta/2, & \text{otherwise}.
+\end{cases}
+\end{equation}
+
+The training set $\mathcal{D}_y$ includes only
+development-period observations whose complete
+forward labels are available by year-end $T_y$:
+
+\begin{equation}
+\mathcal{D}_y=
+\{t:t\geq t_{\mathrm{DEV,start}},\ t+H\leq T_y\}.
+\end{equation}
+
+Checkpoints trained from 2017 through 2021 become
+eligible in the following calendar year. Historical
+representations use their own eligible checkpoints,
+rather than retrospectively applying later parameters. 
+The eleven GRU-derived coordinates (eight hidden
+features and three outputs) are set to zero in 2017
+because no prior trained checkpoint is available.
+
+
+\subsection{Problem Statement}
+
+The objective is to improve downside resilience
+without excessive sacrifice of upside participation.
+The admissible policy class satisfies
+
+\begin{equation}
+\Pi=\{\pi:e_j=\pi(\mathcal{F}_{\tau_j}),
+\ 0\leq e_j\leq c_j\leq1\}.
+\label{eq:policy_class}
+\end{equation}
+
+Rather than directly optimizing historical portfolio
+Sharpe ratios, the learning component estimates
+incremental utility relative to a rule-based
+reference exposure $q_j$.
+
+Let $R_j=V^{\mathrm{sel}}_{\tau_{j+1}}/V^{\mathrm{sel}}_{\tau_j}-1$ be
+the selection-only NAV return from one decision-date
+close to the next, and $D_j$ its within-interval
+peak-to-trough drawdown magnitude. The counterfactual
+utility of candidate exposure $e$ is
+
+\begin{equation}
+\begin{aligned}
+u_j(e;q_j)=100\big[&
+(e-q_j)(R_j+\eta R_j^+)\\
+&-\lambda_d(e^2-q_j^2)D_j\\
+&-\kappa T_j(e)\\
+&-\lambda_a|e-q_j|
+\big],
+\end{aligned}
+\label{eq:residual_utility}
+\end{equation}
+
+where $R_j^+=\max(R_j,0)$, $q^{\mathrm{hist}}_{j-1}$ is
+the previous shock-capped rule target reconstructed from
+historical data (not an executed holding), and
+$(\eta,\lambda_d,\lambda_a)=(0.08,0.22,0.00065)$.
+
+Here $T_j(e)=|e-q^{\mathrm{hist}}_{j-1}|-
+|q_j-q^{\mathrm{hist}}_{j-1}|$ is the change in turnover
+relative to the rule. The four terms represent incremental return,
+downside-risk penalty, approximate turnover cost,
+and residual-action regularization. This utility
+is a learning proxy rather than exact executed
+portfolio profit and loss.
+
+The estimated action value is
+
+\begin{equation}
+\widehat Q_j(e)=
+\boldsymbol{\phi}_j(e)^\top\boldsymbol{\beta}_y,
+\label{eq:action_value}
+\end{equation}
+
+where $\boldsymbol{\phi}_j(e)\in\mathbb{R}^{22}$ and
+$y$ is the latest eligible checkpoint year. Annual coefficients are obtained by ridge regression:
+
+\begin{equation}
+\begin{aligned}
+\boldsymbol{\beta}_y^*
+=\arg\min_{\boldsymbol{\beta}}\;&
+\sum_{(j,e)\in\mathcal{B}_y}
+(\boldsymbol{\phi}_j(e)^\top\boldsymbol{\beta}
+-u_j(e;q_j))^2\\
+&+24\|\boldsymbol{\beta}\|_2^2,
+\end{aligned}
+\label{eq:ridge_objective}
+\end{equation}
+
+where $\mathcal{B}_y$ contains only completed
+historical decision-action observations.
+
+At each decision, let $\mathcal{A}_j$ be the finite set
+of exposures obtained by adding permitted residuals to
+$q_j$, clipping to $[0,1]$, and including $q_j$. The
+Direct-Q decision is
+\begin{equation}
+\begin{aligned}
+ e_j^*&\in\arg\max_{e\in\mathcal{A}_j}\widehat Q_j(e),\\
+ e_j^Q&=\begin{cases}
+ \min(c_j,e_j^*),&\widehat Q_j(e_j^*)>0.035,\\
+ q_j,&\text{otherwise}.
+ \end{cases}
+\end{aligned}
+\label{eq:online_action}
+\end{equation}
+The threshold is in percentage points. Actions and scores
+use only $\mathcal F_{\tau_j}$; the cap is reapplied after
+selection. This one-step objective is a contextual-bandit
+approximation rather than multi-step Bellman Q-learning.
+
+% ==============================================================================
+% 5. SOLUTIONS
+% ==============================================================================
+
+
+\section{Proposed Solution}
+\label{sec:solution}
+
+\subsection{Overview}
+
+The proposed hybrid timing framework separates
+market exposure control into three complementary
+components: an interpretable risk-budget rule,
+a frozen residual action-value learner, and a
+GRU-based rolling forecaster. Rather than averaging
+their outputs, the architecture prioritizes defensive
+decisions while permitting constrained participation
+in favorable market conditions.
+
+Figure~\ref{fig:architecture} presents the overall
+framework. All components preserve the scalar
+exposure interface in Eq.~\eqref{eq:target_weights}.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+node distance=0.5cm,
+block/.style={
+draw, rounded corners=2pt,
+align=center, font=\small,
+minimum height=0.75cm, fill=blue!5},
+arrow/.style={-{Stealth[length=2mm]},thick}
+]
+
+\node[block,text width=8cm] (data)
+{Point-in-Time Market Observations};
+
+\node[block,below=of data,xshift=-2.8cm,
+text width=2.4cm] (rule)
+{Rule v1\\Risk Budget};
+
+\node[block,below=of data,text width=2.4cm] (q)
+{Frozen Direct-Q\\Residual Utility};
+
+\node[block,below=of data,xshift=2.8cm,
+text width=2.4cm] (gru)
+{GRU + Rolling Ridge\\Market Forecast};
+
+\node[block,below=0.8cm of q,text width=7cm] (fusion)
+{Asymmetric Fusion and Regime Permissions};
+
+\node[block,below=of fusion,text width=7cm] (gate)
+{Recovery Bridge, Bull Floor, and Shock Caps};
+
+\node[block,below=of gate,text width=7cm,
+fill=green!8] (out)
+{Exposure $e_j$ and Weekly Portfolio Execution};
+
+\draw[arrow] (data) -- (rule);
+\draw[arrow] (data) -- (q);
+\draw[arrow] (data) -- (gru);
+\draw[arrow] (rule) -- (fusion);
+\draw[arrow] (q) -- (fusion);
+\draw[arrow] (gru) -- (fusion);
+\draw[arrow] (fusion) -- (gate);
+\draw[arrow] (gate) -- (out);
+
+\end{tikzpicture}%
+}
+\caption{Risk-constrained hybrid timing architecture.}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Rule-Based Risk Controller}
+
+Let $G_j$ denote the relative deviation from the
+126-session QQQ moving average, $M_j$ its
+21-session return, and $F_j^{\mathrm{VIX}}$ its
+historical VIX percentile indicator. The percentile
+uses up to 252 VIX observations, excluding the
+current observation; with fewer than 60 it defaults to 0.5.
+
+The continuous trend and momentum score is
+
+\begin{equation}
+S_j=
+0.7\operatorname{clip}_{[0,1]}(0.5+3G_j)
++0.3\operatorname{clip}_{[0,1]}(0.5+4M_j).
+\end{equation}
+
+The corresponding risk multiplier is
+
+\begin{equation}
+m_j=0.65+0.35
+[0.75S_j+0.25(1-F_j^{\mathrm{VIX}})].
+\end{equation}
+
+The reference exposure is determined by
+
+\begin{equation}
+q_j=\min\left\{
+c_j,
+\operatorname{clip}_{[0.1,1]}
+\left(\frac{0.28}{\sigma_{\tau_j,20}}m_j\right)
+\right\}.
+\label{eq:rule_reference}
+\end{equation}
+
+Here $c_j$ is the emergency exposure cap defined below.
+The continuous rule avoids binary moving-average switches.
+The 28\% target reflects DEV sensitivity analysis and VAL
+comparison; the score weights are development-stage
+heuristics, not independently estimated optimal coefficients.
+
+Let $A_j$ and $\Delta I_j$ denote five-session QQQ
+returns and relative VIX changes, respectively.
+Emergency exposure caps are
+
+\begin{equation}
+c_j=
+\begin{cases}
+0.15, & A_j\leq-0.10,\\
+0.40, & -0.10<A_j\leq-0.06,\ \Delta I_j\geq0.20,\\
+1.00, & \text{otherwise}.
+\end{cases}
+\label{eq:shock_conditions}
+\end{equation}
+
+The panic condition takes precedence over stress.
+These constraints limit target exposure rather
+than realized losses between rebalancing dates.
+Insufficient rule-feature history produces a
+neutral exposure of 0.50.
+
+\subsection{Frozen Residual Action-Value Learning}
+
+The Direct-Q component estimates the advantage of
+alternative exposures using the counterfactual
+utility in Eq.~\eqref{eq:residual_utility}.
+
+The context vector $\mathbf{z}_j\in\mathbb{R}^{10}$
+contains an intercept, reference exposure, five- and
+21-session QQQ returns, realized volatility, trend gap,
+VIX percentile, five-session VIX change, and recovery
+and bull indicators. Exposure and VIX percentile are
+mapped by $2x-1$; returns, volatility, trend gap and VIX
+change are divided by 0.10, 0.20, 0.40, 0.12 and 0.50,
+respectively (volatility is centered by subtracting one).
+Scaled state features are clipped to $[-2,2]$. The
+action-dependent representation is
+\begin{equation}
+\boldsymbol{\phi}_j(e)=
+\begin{bmatrix}
+(e-q_j)\mathbf{z}_j/0.10\\
+(e^2-q_j^2)\mathbf{z}_j/0.20\\
+T_j(e)/0.10\\
+|e-q_j|/0.10
+\end{bmatrix}.
+\label{eq:directq_features}
+\end{equation}
+
+This construction gives
+$\widehat Q_j(q_j)=0$, providing an explicit
+reference action.
+
+The ridge regression solution is
+
+\begin{equation}
+\boldsymbol{\beta}_y=
+(\boldsymbol{\Phi}_y^\top\boldsymbol{\Phi}_y
++24\mathbf{I}_{22})^{-1}
+\boldsymbol{\Phi}_y^\top\mathbf{u}_y,
+\end{equation}
+
+where $\boldsymbol{\Phi}_y$ and $\mathbf{u}_y$
+contain eligible historical features and rewards.
+
+Four annual checkpoints are trained from
+2018 through 2021 and deployed chronologically
+from 2019 onward. The 2021 checkpoint remains
+frozen throughout VAL and TEST.
+
+The inference rule in Eq.~\eqref{eq:online_action}
+selects the largest estimated advantage and falls back
+to the reference when it is too small. The threshold
+and regularization are conservative heuristics, not
+statistically calibrated tests.
+
+\subsection{GRU-Based Rolling Market Forecasting}
+
+The recurrent component adopts the gated recurrent
+unit (GRU) architecture introduced by
+Cho et al.~\cite{cho2014gru}, with six inputs,
+eight hidden coordinates, and a three-dimensional
+linear output head. The hidden state is initialized to
+zero for each 20-session sequence:
+
+\begin{equation}
+\mathbf{h}_t=
+\operatorname{GRU}_{\theta}(\mathbf{x}_t,\mathbf{h}_{t-1}),
+\qquad
+\widehat{\mathbf{y}}_t=\mathbf{W}_o\mathbf{h}_t+\mathbf{b}_o.
+\end{equation}
+
+The network contains 411 trainable parameters
+and uses the forecasting objective in
+Eq.~\eqref{eq:gru_loss}. Training employs Adam,
+75 initial epochs at learning rate 0.003,
+and 35 annual update epochs at 0.0015,
+with weight decay 0.01 and gradient clipping
+at norm 1.0.
+
+
+The weekly state contains eight GRU hidden
+coordinates, three forecast outputs, ten market
+indicators, and two lagged return-path statistics.
+The 18-dimensional predictor retains an intercept,
+all three GRU outputs, the first four hidden
+coordinates, rule exposure, QQQ five- and
+21-session returns, realized volatility, trend
+gap, VIX percentile, VIX change, lagged BAA10Y,
+and the previous week's downside and upside. The four
+remaining hidden coordinates, T10Y2Y, and five-day SPY
+return are omitted. The retained market-state features
+use the fixed scales described above; BAA10Y is divided
+by 3 and centered by subtracting one, and lagged path
+statistics are divided by 0.15 and clipped to $[0,2]$.
+
+
+The second-stage model forecasts $\mathbf{Y}_j\in\mathbb R^3$:
+QQQ close-to-close return, within-interval drawdown
+magnitude, and nonnegative maximum return relative to the
+initial close. Targets are in percentage points; the latter
+two are capped at 30. Let $v$ index a four-week update
+anchor, $\mathcal{J}_v$ the set of valid completed training
+indices, and $s_v$ the final allowed index.
+The weighted ridge estimate is
+\begin{equation}
+\begin{aligned}
+\mathbf{B}_v=\arg\min_{\mathbf{B}}\;&
+\sum_{j\in\mathcal{J}_v}\omega_{j,v}
+\|\mathbf{B}^\top\mathbf{a}_j-\mathbf{Y}_j\|_2^2\\
+&+\|\mathbf{\Lambda}^{1/2}\mathbf{B}\|_F^2\\
+&+\|\mathbf{\Lambda}_0^{1/2}
+(\mathbf{B}-\mathbf{B}_0)\|_F^2,
+\end{aligned}
+\label{eq:rolling_ridge}
+\end{equation}
+where $\mathbf{a}_j\in\mathbb R^{18}$ includes the intercept,
+$\mathbf{B}\in\mathbb R^{18\times3}$, and $\|\cdot\|_F$
+is the Frobenius norm. Diagonal penalty matrices
+$\mathbf{\Lambda},\mathbf{\Lambda}_0\in\mathbb R^{18\times18}$
+use $(0.2,24,\ldots,24)$ and $(0.5,15,\ldots,15)$.
+Weights $\omega_{j,v}\propto2^{-(s_v-j)/104}$ have unit mean.
+
+The initial model $\mathbf{B}_0$ is reconstructed using
+the first weekly anchor in 2018 and only 2017 observations,
+without the anchor penalty. For every fit, eligible indices
+start on or after January 3, 2017 and end at most at
+$v-2$; each label ends at the following decision close.
+At least 27 valid observations are required. The initial
+model's 2017 recurrent coordinates are zero, while its
+other market features are available. Later fits use an
+expanding window and a one-week availability buffer.
+
+The reference and updated coefficients are blended as
+\begin{equation}
+\begin{aligned}
+\mathbf{B}_j^{\mathrm{final}}&=(1-\gamma_j)\mathbf{B}_0
++\gamma_j\mathbf{B}_{v(j)},\\
+\gamma_j&=0.70\frac{n_j^{\mathrm{regime}}}
+{n_j^{\mathrm{regime}}+16},
+\end{aligned}
+\end{equation}
+where $n_j^{\mathrm{regime}}$ counts eligible observations
+matching the current historical regime. Shrinkage limits
+reliance on sparsely represented regimes. The forecast
+$(\mathbf{B}_j^{\mathrm{final}})^\top\mathbf{a}_j$ is clipped to
+$[-7,7]$ for return and $[0,12]$ for both path statistics,
+then converted to decimals. These estimates replace
+realized quantities in Eq.~\eqref{eq:residual_utility},
+with the upside bonus limited by the lesser of predicted
+upside and positive terminal return. Maximizing this
+utility with the same advantage threshold gives $e_j^G$.
+
+Only the second-stage calibration adapts after
+DEV; the offline GRU and Direct-Q parameter
+banks remain frozen. 
+
+Although GRU checkpoints become available in
+2018, the final hybrid policy activates both
+learned decision components in 2019. During
+2017--2018, exposure is determined by the
+rule-based controller and the applicable
+bull-market floor. Consequently, DEV evaluates
+the chronological deployment of the system,
+including its cold-start period. If a learned fit or
+checkpoint is unavailable, the corresponding learner
+returns the rule exposure.
+
+\subsection{Regime-Constrained Hybrid Integration}
+
+The learning components operate over finite residual
+sets, summarized in Table~\ref{tab:regime_actions}. These
+are per-learner limits, not limits on the fused residual.
+
+\begin{table}[htbp]
+\centering
+\caption{Regime-Dependent Residual Actions}
+\label{tab:regime_actions}
+\small
+\begin{tabular}{ll}
+\toprule
+Regime & Permitted adjustments \\
+\midrule
+Normal & $\{-0.10,0,0.10\}$\\
+Stress & $\{-0.35,-0.15,0\}$\\
+Panic & $\{-0.60,-0.35,-0.15,0\}$\\
+Recovery & $\{-0.10,0,0.15,0.30\}$\\
+Bull & $\{-0.10,0,0.15,0.30,0.40\}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A deterministic state machine identifies market
+regimes using historical momentum, trend, and
+volatility indicators. Hysteresis limits rapid regime
+transitions. In the absence of an active shock, a risk
+watch removes positive residuals if $A_j\leq-0.05$ or
+if $A_j\leq-0.03$ and $\Delta I_j\geq0.20$. Otherwise,
+a hard shock in the preceding three decision weeks,
+followed by $A_j\geq0.03$ or $\Delta I_j\leq-0.10$,
+removes negative residuals.
+
+The two learned recommendations are combined
+asymmetrically:
+
+\begin{equation}
+\begin{aligned}
+\delta_j^+&=\max(0,e_j^G-q_j),\\
+e_j^{\mathrm{hybrid}}&=
+\begin{cases}
+e_j^Q, & e_j^Q<q_j,\\
+e_j^Q+\alpha_j\delta_j^+, & \text{otherwise}.
+\end{cases}
+\end{aligned}
+\label{eq:hybrid_fusion}
+\end{equation}
+
+where $\alpha_j=1$ in recovery and $0.5$
+otherwise. A Direct-Q defensive adjustment
+therefore cannot be canceled by the GRU sleeve. Positive
+residuals are additive; their sum may exceed an individual
+learner's action limit before clipping and emergency caps.
+The implementation uses a small numerical tolerance.
+
+When the defensive veto is inactive, a recovery
+bridge permits exposure of at least $q_j+0.15$
+if a hard shock occurred within the preceding
+three decision weeks, the current shock cap is
+inactive, QQQ has risen by at least 3\% over
+five sessions, and VIX has declined by at
+least 10\%. The VIX threshold is reused from the recovery
+state machine rather than fitted separately. The bridge
+requires available recent-shock information from the
+forecaster.
+
+Let $e_j^{\mathrm{rec}}$ denote the exposure
+after this conditional adjustment. The emergency
+constraints are reapplied:
+
+\begin{equation}
+e_j^{\mathrm{core}}
+=\min(c_j,\operatorname{clip}_{[0,1]}
+(e_j^{\mathrm{rec}})).
+\label{eq:core_exposure}
+\end{equation}
+
+A conditional 80\% exposure floor addresses
+persistent underinvestment in favorable markets.
+It applies only when
+
+\begin{equation}
+\begin{aligned}
+\mathcal{G}_j=\mathbb{1}\big[
+&c_j=1,\ e_j^{\mathrm{core}}\geq q_j,\\
+&G_j\geq0.015,\ M_j>0,\ A_j\geq-0.02,\\
+&\Delta I_j\leq0.10,\ F_j^{\mathrm{VIX}}\leq0.85
+\big].
+\end{aligned}
+\end{equation}
+
+The evaluated final exposure is
+
+\begin{equation}
+e_j=
+\begin{cases}
+\max(e_j^{\mathrm{core}},0.80),
+& \mathcal{G}_j=1,\\
+e_j^{\mathrm{core}}, & \text{otherwise}.
+\end{cases}
+\label{eq:bull_floor}
+\end{equation}
+
+The floor cannot override emergency caps or
+additional defensive reductions.
+
+The implementation also supports an optional
+point-in-time sentiment overlay that reduces
+exposure under negative sentiment. No historical
+sentiment dataset is supplied in the reported
+experiments; consequently, this interface is
+inactive and contributes no measured performance.
+
+\subsection{Decision Procedure}
+
+\begin{algorithm}[t]
+\caption{Hybrid Exposure Control}
+\label{alg:hybrid_timing}
+\begin{algorithmic}[1]
+\REQUIRE Point-in-time data, frozen parameter banks
+\ENSURE Exposure multiplier $e_j$
+\IF{Rule features unavailable}
+    \RETURN $0.50$
+\ENDIF
+\STATE Compute reference $q_j$ and cap $c_j$
+\IF{Decision date precedes 2019}
+    \STATE $e\gets q_j$
+\ELSE
+    \STATE Determine regime and permitted actions
+    \STATE Evaluate Direct-Q recommendation $e_j^Q$
+    \IF{$e_j^Q<q_j$}
+        \STATE $e\gets e_j^Q$
+    \ELSE
+        \STATE Evaluate GRU recommendation $e_j^G$
+        \STATE $e\gets e_j^Q+\alpha_j\max(0,e_j^G-q_j)$
+        \IF{Recovery bridge conditions hold}
+            \STATE $e\gets\max(e,q_j+0.15)$
+        \ENDIF
+    \ENDIF
+\ENDIF
+\STATE $e\gets\min(c_j,\operatorname{clip}_{[0,1]}(e))$
+\STATE Apply conditional bull-market floor
+\RETURN $e$
+\end{algorithmic}
+\end{algorithm}
+
+Algorithm~\ref{alg:hybrid_timing} summarizes the
+historical policy, including the cold-start path. It omits
+the inactive sentiment overlay and uses the rule as the
+fallback for unavailable learning estimates.
+
+% ==============================================================================
+% 6. PERFORMANCE ANALYSIS
+% ==============================================================================
+
+\section{Performance Analysis}
+\label{sec:analysis}
+
+\subsection{Risk--Return Trade-off}
+
+Reducing market exposure does not necessarily imply
+effective market timing. A strategy may achieve lower
+volatility simply by holding more cash, without
+identifying unfavorable market conditions.
+
+To distinguish these effects, consider an idealized
+single-period model in which $R_j$ denotes the return
+of the reference portfolio and $e_j$ denotes the
+exposure multiplier. Ignoring additional transaction
+costs, cash returns, and execution differences, the
+timed portfolio return is approximated by
+
+\begin{equation}
+    R_j^{\mathrm{timing}}=e_jR_j.
+\end{equation}
+
+Its incremental return relative to the reference
+portfolio is
+
+\begin{equation}
+    \Delta R_j=(e_j-1)R_j.
+\end{equation}
+
+Taking expectations gives
+
+\begin{equation}
+\begin{aligned}
+    \mathbb{E}[\Delta R_j]
+    ={}&(\mathbb{E}[e_j]-1)\mathbb{E}[R_j]\\
+    &+\operatorname{Cov}(e_j,R_j).
+\end{aligned}
+\label{eq:timing_decomposition}
+\end{equation}
+
+The first term represents the effect of reduced
+average market exposure, while the second captures
+the association between exposure decisions and
+subsequent returns.
+
+For a market with positive expected returns,
+a timing policy must therefore satisfy
+
+\begin{equation}
+    \operatorname{Cov}(e_j,R_j)>
+    (1-\mathbb{E}[e_j])\mathbb{E}[R_j]
+\end{equation}
+
+to improve expected arithmetic returns before
+additional execution costs.
+
+For constant exposure $e_j=\bar e>0$, portfolio
+variance satisfies
+
+\begin{equation}
+    \operatorname{Var}(\bar e R_j)
+    =\bar e^2\operatorname{Var}(R_j).
+\end{equation}
+
+Although constant exposure reduction decreases
+volatility, it leaves the zero-risk-free-rate
+Sharpe ratio unchanged in this frictionless model.
+Consequently, lower observed risk alone is
+insufficient evidence of predictive timing ability.
+
+For dynamic exposure, neither improved Sharpe
+ratio nor reduced maximum drawdown is theoretically
+guaranteed. The effectiveness of the proposed
+architecture depends on whether its defensive
+adjustments identify adverse intervals and whether
+its recovery mechanisms preserve subsequent upside
+participation.
+
+This decomposition motivates evaluating return,
+drawdown, and risk-adjusted performance jointly,
+rather than treating any individual metric as
+conclusive evidence of timing effectiveness.
+
+\subsection{Computational Complexity and Execution Constraints}
+
+Let $d$, $h$, $L$, and $K$ denote the GRU input
+dimension, hidden dimension, sequence length,
+and output dimension, respectively. A single
+sequence forward pass requires
+
+\begin{equation}
+    O\left(L(dh+h^2)+hK\right)
+\end{equation}
+
+operations, with parameter storage complexity
+
+\begin{equation}
+    O(dh+h^2+hK+h+K).
+\end{equation}
+
+The proposed configuration uses
+$(d,h,L,K)=(6,8,20,3)$ and contains only 411
+trainable parameters per GRU checkpoint.
+
+For Direct-Q, evaluating $|\mathcal{A}_j|$ candidate
+actions requires $O(|\mathcal{A}_j|p)$ operations for
+$p=22$ features once market-state inputs are available.
+
+The rolling ridge forecaster introduces additional
+computational overhead. For $n$ eligible weekly
+observations and predictor dimension $a=18$,
+forming and solving the regularized normal
+equations requires
+
+\begin{equation}
+    O(na^2+a^3)
+\end{equation}
+
+operations for a fixed number of prediction targets.
+The small predictor dimension limits the cost of
+each calibration update.
+
+These expressions describe individual computational
+components rather than measured end-to-end runtime.
+Historical feature reconstruction and data retrieval
+introduce additional costs.
+
+Despite the relatively small model size, the
+weekly execution protocol imposes a separate
+constraint on responsiveness. Market shocks observed
+between scheduled decisions cannot trigger immediate
+portfolio adjustments. Similarly, recovery signals
+may emerge before the next executable rebalancing
+opportunity.
+
+The resulting response delay cannot be eliminated
+by increasing model complexity alone. More frequent
+execution could reduce this delay, but may also
+increase turnover, transaction costs, and sensitivity
+to short-term market noise. Its net benefit therefore
+requires separate empirical evaluation.
+
+
+% ==============================================================================
+% 7. PERFORMANCE EVALUATIONS
+% ==============================================================================
+
+\section{Performance Evaluations}
+\label{sec:eval}
+
+\subsection{Experiment Setup}
+
+Experiments are conducted using the course-provided
+FinRL-Trading framework and historical U.S. equity
+data, including adjusted stock and ETF prices,
+VIX observations, macroeconomic indicators, and
+precomputed monthly stock-selection scores.
+
+The implementation uses Python, NumPy 2.4.6,
+pandas 2.3.3, and PyTorch 2.15.0+cpu for offline
+training in a Windows environment. Online inference
+requires only NumPy and pandas. The random seed
+and Python hash seed are fixed at 5398.
+
+The historical evaluation is divided into three
+chronological partitions:
+
+\begin{itemize}
+    \item \textbf{DEV:} January 3, 2017--December 31,
+    2021, for model development and sensitivity analysis.
+    \item \textbf{VAL:} January 3, 2022--December 29,
+    2023, for final configuration selection.
+    \item \textbf{TEST:} January 2, 2024--October 9,
+    2026, for frozen-policy evaluation.
+\end{itemize}
+
+The initial portfolio capital is USD~100,000.
+All official portfolio experiments use identical
+selection scores, weekly execution rules, and
+transaction-cost assumptions.
+
+The final configuration is selected before TEST.
+Since VAL observations are used for configuration
+selection, VAL is not considered an untouched
+holdout. The official TEST log contains two
+invocations at the same frozen Git commit:
+one standalone SPY evaluation and one portfolio
+ablation. Although these two invocations exceed
+the literal single-run wording of the course
+protocol, each evaluator is executed only once
+using the same frozen configuration, with no
+subsequent parameter modifications.
+
+
+\textbf{Compared Algorithms.}
+We compare the proposed hybrid timing policy against
+the following reference strategies:
+
+\begin{itemize}
+    \item \textit{General baselines:} the course
+    selection-only portfolio and passive SPY
+    and QQQ benchmarks.
+    \item \textit{Naive baselines:} constant full
+    exposure and the binary 200-session moving
+    average strategy (SMA200).
+    \item \textit{Ideal reference:} a perfect-foresight
+    weekly exposure oracle without additional
+    timing costs, evaluated on the archived DEV
+    selection-only NAV.
+    \item \textit{Advanced baseline:} the course
+    six-factor risk engine with a 16\% volatility
+    target.
+    \item \textit{Proposed scheme:} the hybrid
+    timing policy with a 28\% volatility target
+    and conditional 80\% bull-market exposure floor.
+\end{itemize}
+
+The standalone SPY experiments isolate exposure
+control from stock selection. The SPY evaluator
+uses daily close-to-close returns scaled by the
+weekly exposure multiplier, with a cost of 6 basis
+points per unit of exposure change. Unlike the
+selected-stock backtester, it does not simulate
+explicit opening-price executions or whole-share
+trades.
+
+\textbf{Performance Metrics.}
+Utility metrics include cumulative return,
+compound annual growth rate (CAGR), annualized
+volatility, Sharpe ratio, maximum drawdown (MDD),
+and Calmar ratio. Cost metrics include annualized
+turnover, executed trade count, and cumulative
+modeled transaction costs.
+
+For daily NAV returns $r_t$, the annualized Sharpe
+ratio is computed using a zero risk-free rate:
+
+\begin{equation}
+    \mathrm{Sharpe}
+    =\sqrt{252}\frac{\bar r}{s_r},
+\end{equation}
+
+where $\bar r$ and $s_r$ denote the sample mean
+and standard deviation of daily returns.
+
+Maximum drawdown is defined as
+
+\begin{equation}
+    \mathrm{MDD}
+    =\min_t\left(
+    \frac{V_t}{\max_{s\leq t}V_s}-1
+    \right),
+\end{equation}
+
+and the Calmar ratio is computed as CAGR divided
+by the absolute maximum drawdown.
+
+\subsection{Main Empirical Results}
+
+\begin{table*}[htbp]
+\centering
+\caption{Official Portfolio Performance Across Evaluation
+Periods. Return, CAGR, Volatility, and MDD Are Expressed
+in Percent.}
+\label{tab:portfolio_results}
+\small
+\begin{tabular}{llrrrrrrrr}
+\toprule
+Period & Strategy & Return & CAGR & Vol. & Sharpe
+& MDD & Calmar & Trades & Turnover \\
+\midrule
+DEV & Selection only
+& 226.02 & 26.71 & 28.26 & 0.980
+& -32.99 & 0.810 & 1092 & 10.48 \\
+DEV & Hybrid timing
+& 179.14 & 22.83 & 22.28 & 1.035
+& -25.09 & 0.910 & 1427 & 11.12 \\
+\midrule
+VAL & Selection only
+& -6.24 & -3.20 & 28.44 & 0.028
+& -42.52 & -0.075 & 303 & 9.71 \\
+VAL & Hybrid timing
+& 4.80 & 2.39 & 23.90 & 0.218
+& -34.63 & 0.069 & 522 & 11.28 \\
+\midrule
+TEST & Selection only
+& 167.33 & 42.84 & 31.14 & 1.301
+& -30.53 & 1.403 & 704 & 12.88 \\
+TEST & Hybrid timing
+& 132.70 & 35.83 & 28.05 & 1.233
+& -25.29 & 1.417 & 896 & 13.32 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]
+{figures/portfolio_nav_drawdown.png}
+\caption{Normalized portfolio wealth (top) and
+drawdown trajectories (bottom) across DEV, VAL,
+and TEST. The selection-only and hybrid timing
+portfolios use identical underlying stock-selection
+scores and execution constraints. Each period is
+normalized independently to its initial recorded NAV.}
+\label{fig:portfolio_performance}
+\end{figure*}
+
+\subsubsection{Portfolio-Level Performance}
+
+Table~\ref{tab:portfolio_results} shows that the timing
+overlay reduces both annualized volatility and maximum
+drawdown in every period. Drawdown improvements are 7.90,
+7.89 and 5.24 percentage points in DEV, VAL and TEST,
+respectively. The clearest improvement is VAL: the
+selection-only portfolio loses 6.24\%, while the hybrid
+gains 4.80\% and improves Sharpe from 0.028 to 0.218.
+
+The stronger DEV and TEST markets reveal the cost of this
+protection. In TEST the hybrid trails selection alone by
+34.63 percentage points of cumulative return (132.70\%
+versus 167.33\%). Calmar improves only marginally, from
+1.403 to 1.417, while Sharpe falls from 1.301 to 1.233.
+Although the timed portfolio beats passive SPY (70.12\%)
+and QQQ (89.31\%), the selection model also contributes
+to this outperformance, so it cannot establish timing alpha.
+
+Figure~\ref{fig:portfolio_performance} shows the smaller
+loss during the 2020 crash, the subsequent opportunity
+cost during recovery, and the relative protection in the
+2022 decline. The TEST trajectories diverge as the
+selection portfolio gains more in rising markets. Both
+portfolios reach their maximum TEST drawdown over the same
+interval (June 3--July 29, 2026), with losses of 30.53\%
+and 25.29\% for selection alone and the hybrid, respectively.
+Average
+portfolio target exposure multipliers are 90.0\%, 83.3\%
+and 91.9\%, while volatility falls by 21.2\%, 16.0\%
+and 9.9\% relative to selection alone. These are target
+multipliers rather than realized risky-asset weights.
+As Eq.~\eqref{eq:timing_decomposition} suggests, reduced
+average exposure and the association between exposure and
+future returns are distinct effects. Without an
+exposure-matched control, we cannot reliably attribute
+the risk reduction to predictive timing.
+
+\subsubsection{Standalone Timing Evaluation}
+
+\begin{table}[htbp]
+\centering
+\caption{Standalone SPY Timing Comparison.
+Each Entry Reports Return (\%), Sharpe, and MDD (\%).}
+\label{tab:spy_timing}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+Strategy & DEV & VAL & TEST \\
+\midrule
+Full
+& 130.39 / 0.982 / -33.72
+& 2.65 / 0.165 / -24.50
+& 70.12 / 1.320 / -18.76 \\
+SMA200
+& 90.07 / 1.074 / -15.86
+& 6.77 / 0.280 / -21.46
+& 70.12 / 1.320 / -18.76 \\
+Engine
+& 82.82 / 1.175 / -13.73
+& 1.74 / 0.136 / -14.65
+& 48.16 / 1.301 / -12.04 \\
+Hybrid
+& 100.91 / 1.123 / -19.98
+& 8.79 / 0.358 / -16.55
+& 54.19 / 1.289 / -16.08 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Table~\ref{tab:spy_timing} applies the policy to SPY
+alone. SMA200 and full exposure coincide in TEST because
+the archived SMA200 evaluation records 100\% average
+exposure and zero exposure changes; no weekly decision
+triggered a reduction. The hybrid achieves the highest
+Sharpe in VAL, but the course engine has higher Sharpe
+and smaller drawdowns in DEV and TEST. In those periods
+the hybrid captures more cumulative return than the engine,
+consistent with its greater emphasis on participation.
+This comparison does not isolate the effect of any single
+engine feature or parameter.
+
+The hybrid reduces drawdown relative to full exposure in
+all periods, but its TEST Sharpe remains below passive SPY.
+Average standalone exposure across daily sessions is
+90.0\%, 83.3\% and 91.8\% in DEV, VAL and TEST, respectively.
+These averages are reported separately by the standalone
+and portfolio evaluators. The lower VAL exposure
+is consistent with the defensive behavior observed in the
+stock portfolio. The relative ranking changes with the
+market regime; there is no uniformly superior policy.
+
+\subsubsection{Idealized Oracle Reference}
+
+To illustrate the distinction between feasible
+timing and perfect foresight, we construct a
+retrospective oracle using the archived DEV
+selection-only NAV.
+
+Let $R_j^{\mathrm{orc}}$ be the reference NAV return over
+successive end-of-week recorded closes (the initial
+interval begins at the first recorded NAV). The ideal
+exposure decision is
+
+\begin{equation}
+    e_j^{\mathrm{oracle}}
+    =\mathbb{1}(R_j^{\mathrm{orc}}>0).
+\end{equation}
+
+Ignoring cash returns and additional timing costs,
+the corresponding terminal wealth is
+
+\begin{equation}
+    W_J^{\mathrm{oracle}}
+    =\prod_{j=1}^{J}
+    \left(1+\max(R_j^{\mathrm{orc}},0)\right).
+    \label{eq:oracle_wealth}
+\end{equation}
+
+Across 261 DEV return intervals, including
+the initial partial week, the oracle achieves
+an idealized cumulative return of 5924.13\%,
+compared with 226.02\% for constant full
+exposure to the reference NAV.
+
+This large difference reflects the unrealistic
+advantage of observing future returns before
+choosing exposure. The oracle violates the
+point-in-time constraint and is not an executable
+strategy.
+
+Furthermore, it is an upper bound only within
+the simplified weekly NAV-scaling model, not
+within the complete transaction-constrained
+portfolio execution system. It is reported
+separately from the official backtests and is
+not used for model selection. The oracle is restricted to
+DEV to avoid additional post-hoc TEST analysis.
+
+\subsection{Ablation and Robustness Analysis}
+
+\subsubsection{Module Ablation and Trading Costs}
+
+The course evaluation defines four configurations:
+(A) selection only, (B) selection and valuation,
+(C) selection and timing, and (D) all three modules.
+
+Because the default valuation module removes
+no stocks, A and B produce identical results,
+as do C and D. Consequently,
+Table~\ref{tab:portfolio_results} reports the
+two numerically distinct configurations.
+
+The hybrid increases the number of executed
+trades and annualized turnover in all three
+evaluation periods. Cumulative modeled transaction
+costs are computed from the archived trade records:
+
+\begin{equation}
+    C_{\mathrm{total}}
+    =0.0006\sum_{\ell=1}^{N_{\mathrm{tr}}}
+    |\mathrm{Notional}_{\ell}|,
+\end{equation}
+
+where $N_{\mathrm{tr}}$ denotes the number of executed trades.
+
+For selection only, total modeled costs are USD~5,594.75,
+851.40 and 3,433.82 in DEV, VAL and TEST, respectively.
+The corresponding hybrid costs are USD~5,507.41, 1,077.70
+and 3,194.28. Absolute costs alone are misleading because
+portfolio wealth differs across strategies. Normalizing by
+mean recorded NAV $\overline V$ and annualizing over $T-1$
+daily returns (with $T$ recorded NAVs) gives
+\begin{equation}
+ c_{\mathrm{annual}}=10^4\frac{C_{\mathrm{total}}}{\overline V}
+ \frac{252}{T-1}\quad\text{(bps/year)}.
+\end{equation}
+The selection-only rates are 62.94, 58.39 and 77.40 bps/year,
+versus 66.76, 67.79 and 80.03 for the hybrid. The normalized
+cost increases in all three periods, consistent with the
+higher turnover. These figures are computed from archived
+NAV and traded notional, not a new backtest.
+
+\subsubsection{Volatility Target Sensitivity}
+
+\begin{table}[htbp]
+\centering
+\caption{Volatility Target Sensitivity on DEV}
+\label{tab:sensitivity}
+\small
+\begin{tabular}{rrrrr}
+\toprule
+Target & Return (\%) & Sharpe & MDD (\%) & Calmar \\
+\midrule
+22\% & 157.71 & 1.011 & -22.28 & 0.937 \\
+25\% & 170.74 & 1.031 & -23.52 & 0.939 \\
+28\% & 179.14 & 1.035 & -25.09 & 0.910 \\
+30\% & 182.09 & 1.032 & -26.00 & 0.888 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:sensitivity} reports the four
+development configurations, with Direct-Q
+retrained for each volatility target.
+
+Increasing the target generally improves
+cumulative returns while increasing maximum
+drawdown. The 28\% target achieves the highest
+DEV Sharpe ratio among the evaluated settings.
+
+The 25\% and 28\% configurations are subsequently
+compared on VAL. The latter achieves a higher
+return (4.80\% versus 1.80\%), higher Sharpe
+(0.218 versus 0.155), and lower absolute maximum
+drawdown (34.63\% versus 36.42\%).
+
+These results motivate the final selection
+of the 28\% configuration. The choice represents
+an empirical trade-off rather than a theoretically
+optimal volatility target.
+
+The early 22\% experiments explain why the final design
+retains several components. Relative to Rule v1, rolling
+GRU raises return from 153.64\% to 157.55\%, but worsens
+MDD from $-22.28\%$ to $-22.80\%$. Direct-Q instead raises
+Sharpe from 0.978 to 0.993 while reducing return to
+150.21\%. The combined variant reaches Sharpe 1.008.
+These contrasting results motivated giving Direct-Q
+priority in defense while admitting GRU-based upside
+selectively, rather than replacing the rule entirely.
+
+The conditional bull floor addresses a separate issue:
+underinvestment during sustained uptrends. Floors of
+80\%, 90\% and 100\% yield DEV Sharpe ratios of 1.011,
+1.009 and 1.002. More aggressive participation did not
+improve the observed trade-off. These are development-stage
+comparisons, not strict component ablations of the retrained
+28\% configuration.
+
+\subsubsection{Crisis Behavior and Limitations}
+
+The standalone SPY crisis diagnostics quantify the cost of
+re-entry. In 2018 Q4, March 2020 and the 2022 decline,
+the hybrid avoids 3.97, 13.88 and 8.22 percentage points
+of benchmark losses, but misses 9.02, 29.09 and 4.33
+percentage points of the respective rebounds. The 2020
+result is particularly instructive: avoiding nearly 14
+points of the decline did not prevent missing nearly 29
+points of the rebound. A policy can defend a falling
+market yet still re-enter too slowly. Weekly execution
+and backward-looking risk measures are plausible contributors;
+the experiment does not separately identify their effects.
+
+The sample contains few independent crises, and overlapping
+forecast labels reduce effective sample size. QQQ forecasts
+are proxies for the selected-stock portfolio, so their
+errors need not coincide with actual portfolio losses.
+Incomplete macro coverage, potential vintage effects and
+simplified execution also limit interpretation. No historical
+sentiment inputs are used. Without matched-exposure tests,
+statistical uncertainty estimates or live results, the evidence
+supports downside mitigation rather than persistent timing
+alpha.
+
+% ==============================================================================
+% 8. CONCLUSIONS
+% ==============================================================================
+
+\balance
+\section{Conclusions}
+\label{sec:conclusion}
+
+In this paper, we have developed and evaluated
+a risk-constrained hybrid market timing framework
+for machine learning--selected equity portfolios.
+The proposed scheme integrates an interpretable
+risk-budget controller, frozen contextual-bandit
+learning, and GRU-based rolling forecasting through
+an asymmetric exposure decision hierarchy.
+
+The timed portfolio reduces volatility and maximum drawdown
+in all three periods. In TEST, drawdown improves from
+30.53\% to 25.29\%, but return falls from 167.33\% to
+132.70\% and Sharpe declines. The development experience
+was more informative than the complexity of the final
+architecture: the rule remained useful throughout, and
+surviving a decline did not guarantee timely re-entry.
+
+The results support retaining the timing overlay when
+downside protection is the primary objective, provided the
+investor accepts reduced participation in strong markets.
+They do not justify treating it as a proven source of alpha.
+The weekly execution restriction is especially consequential
+for a rolling learner: a forecast can change before the
+portfolio is allowed to respond. More frequent adjustment,
+matched-exposure controls and point-in-time sentiment data
+are natural next experiments, but their benefits must be
+measured rather than assumed. Forward evaluation and
+statistical uncertainty analysis remain necessary.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
