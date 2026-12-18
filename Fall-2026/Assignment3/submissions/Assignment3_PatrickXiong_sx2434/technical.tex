@@ -38,14 +38,19 @@ $T_j,g_j,\tau_j$ & Traded USD, net CAGR, NAV/year\\
  \quad \text{B veto}\iff v_{it}\ge 2 .
 \end{equation}}
 \newcommand{\objectivepanel}{%
-\techline{Paired target}{Net loss, growth and turnover.}
+\techline{Rule selection}{For $r$ in $\mathcal R=\{\text{two votes},\ \text{DCF + one}\}$, choose}
+\[
+ r^*\in\arg\max_{r\in\mathcal R}\operatorname{round}_3\!\left(\operatorname{Sharpe}_{\rm val}(r)\right).
+\]
+\techline{Constraints}{Each exclusion decision must be $\mathcal F_{t^-}$-measurable. Apply~\eqref{eq:limits} and identical costs. At equal Sharpe to three decimals, prefer the smaller drawdown, then DCF + one~\cite{xiongXuA2}.}
+\techline{Holdout}{Freeze $r^*$ as B and report $\boldsymbol{\Delta}$ against A.}
 \begin{equation}\label{eq:loss}
  D_j=\max_{1\le s\le n}\left(1-\frac{V_{js}}{\max_{1\le u\le s}V_{ju}}\right).
 \end{equation}
 \begin{equation}\label{eq:comparison}
  \boldsymbol{\Delta}=(D_A-D_B,\quad g_B-g_A,\quad \tau_B-\tau_A).
 \end{equation}
-\techline{Consistent protection}{$D_A-D_B>0$ in every split. Rates in~\eqref{eq:rates}, changes in Table~\ref{tab:changes}.}}
+\techline{Consistent protection}{$D_A-D_B>0$ in every split.}}
 \newcommand{\valuationpanel}{%
 \techline{DCF}{$R_0$ trailing revenue/share, $x$ initial growth, $k=1,\ldots,10$. Base $b$ median of four year-on-year rates from eight quarters, clipped to $[-10\%,30\%]$.}
 \begin{equation}\label{eq:growthpath}

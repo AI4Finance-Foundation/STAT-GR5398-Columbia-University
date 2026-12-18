@@ -65,6 +65,7 @@
  #3\par\vspace{3pt}\hrule
  \end{minipage}\par\smallskip}
 \input{technical}
+\input{tables/evidence_values}
 \begin{document}
 \color{ink}
 \twocolumn[{
@@ -82,12 +83,12 @@
 \section{Abstract}
 {\footnotesize
 Avoiding overpayment matters to growth investors because a high purchase price leaves less room for future growth to turn into returns.
-Even when valuation models agree, they can miss the same source of growth, and cash constraints can change what a portfolio actually buys.
+However, any single valuation model can misjudge fast growth, and even when models agree, it is hard to tell whether valuation---rather than simple exclusion---drives the result.
 In this paper, we propose a novel scheme that does not let a single model veto a growth stock.
 At each weekly rebalance, we exclude a stock if its prior close exceeds at least two of three upper valuation bounds.
 First, we use the median of three valid positive bounds to derive the smallest common percentage increase that reverses an exclusion.
 Secondly, the filter deepened maximum drawdown in development but reduced it by 2.78 percentage points on the holdout, where net annualized return fell by 1.47 points and the Calmar ratio rose from 1.403 to 1.491.
-Thirdly, in a separate weighted strategy, the weekly advantage on Arista Networks disappeared when both portfolios bought it first.\par}
+Thirdly, in a post hoc validation check after resolving one untradable stock, random exclusions match or beat the filter's return in \evWBDGrowth{} of runs and its drawdown reduction in \evWBDRisk{}, leaving it unclear how much valuation itself adds.\par}
 \section{Introduction}
 \begingroup
 \setlength{\parskip}{2.5pt}
@@ -107,7 +108,7 @@ In this paper, we propose a novel two-vote scheme that screens growth stocks bef
 A single estimate cannot exclude a stock, and a missing estimate leaves the threshold at two votes.
 First, we show why raising all three upper bounds by about 6.46\% reverses Intuit's exclusion.
 Secondly, the holdout drawdown fell by 2.78 percentage points, well above the 1.05 points needed to match the original Calmar ratio at the observed returns.
-Thirdly, we trace a difference in losses on Arista Networks (ANET) to order priority in a separate weighted strategy.\par}
+Thirdly, we compare the filter with random exclusions and show how one untradable stock made buy order matter in validation.\par}
 {\small
 Section~3 reviews prior work. Sections~4 and~5 define the problem and the filter. Section~6 analyzes stability and Calmar. Sections~7 and~8 present the results and conclusions.\par}
 \endgroup
@@ -135,7 +136,7 @@ Risk management & Momentum and volatility & \cite{barroso2015,daniel2016,moreira
 \note{Damodaran valued Tesla at \$427, sold at \$640 and later reported a price above \$900~\cite{teslaJan,teslaFeb}. These 2020 pre-split prices illustrate foregone gains outside this study.}
 \widefig{%
 \makebox[\textwidth][c]{\includegraphics[width=.84\textwidth]{figures/architecture.png}}
-\figcap{flow}{Weekly targets and fills, with the execution interface shown separately as in FinRL-X~\cite{yang2026finrlx}.}}
+\figcap{flow}{Shared scores, B's two-vote screen before ranking, own-cash fills. Execution shown separately as in FinRL-X~\cite{yang2026finrlx}.}}
 \section{System Model and Problem Formulation}
 \begingroup\small\compactmath\setlength{\parskip}{1.7pt}
 \titlespacing*{\subsection}{0pt}{5pt}{2pt}
@@ -146,16 +147,13 @@ Weekly decisions use $t$ and daily closes use $s$.\par}
 \notationpanel
 \subsection{System and information flow}
 {\footnotesize
-Both portfolios use the same growth scores. B removes flagged stocks before ranking. A holding without an opening price can remain even after it loses eligibility.\par}
+A and B share growth scores. Without an opening price, a holding can stay in the book after it loses eligibility.\par}
 \systempanel
 \subsection{Signal model}
 \signalpanel
 {\footnotesize
-The selector imputes some features. In our filter, a method with no valid estimate abstains, so the other two must both flag the stock to exclude it.
-I prefer to withhold judgment when a peer median could mask what makes a firm different and give me false confidence, even if an overpriced stock slips through.\par}
+The selector imputes some features. In the filter a missing method abstains. The other two must then agree.\par}
 \subsection{Problem statement}
-{\footnotesize
-I measure protection by the reduction in the worst loss after costs. A positive first entry favors B.\par}
 \objectivepanel
 \endgroup
 \newpage
@@ -273,7 +271,7 @@ The holdout summary lets me compare the two losses but gives no daily path to se
 \subsection{Setup, comparisons and rule selection}
 \let\small\footnotesize\footnotesize\setlength{\parskip}{1.4pt}
 {\footnotesize
-We selected a rule on validation data and used the holdout once. See \hyperref[sec:sources]{Appendix A} for data sources and contributions.\par}
+We selected B on validation and used the holdout once. Sources and contributions appear in \hyperref[sec:sources]{Appendix A}.\par}
 \par\noindent\begin{minipage}{\linewidth}
 \tabcap{dates}{Sessions. Initial \$100,000, partial 2026.}
 {\small\setlength{\tabcolsep}{2pt}
@@ -286,32 +284,32 @@ Test & 2024-01-02 & 2026-10-09\\
 \end{tabular*}\par}
 \end{minipage}\par
 \techline{Inputs}{Monthly scores and multiples, filings, prices and rates. Prior close, weekly open, daily net NAV.}
-\techline{Software}{Python 3.12.14, NumPy 2.5.5, pandas 3.1.1, PyArrow 26.0.1, SciPy 1.18.1. Hash seed 0, hardware and OS unrecorded.}
+\techline{Original runs}{MacBook Air (Apple silicon, arm64). Python 3.12.14, NumPy 2.5.5, pandas 3.1.1, PyArrow 26.0.1, SciPy 1.18.1. Hash seed 0.}
+\techline{Overnight checks}{Cloud Linux, CPython 3.12.14, same package versions and hash seed. Up to three single-threaded workers.}
 {\footnotesize
-Comparing B with A isolates the effect of adding the filter. SPY, QQQ and the timing engine provide context. Full exposure duplicates A and B. Trailing P/E tests signals only. Hindsight picks a winner per metric.\par}
+We designed the share conversion and random exclusions after seeing development, validation and test results. Both are post hoc exploratory checks. We used no further holdout data.\par}
 \par\noindent\begin{minipage}{\linewidth}
-\tabcap{baselines}{Benchmark scope.}
+\tabcap{baselines}{Benchmark scope. Ideal is hindsight, not tradable.}
 {\small\setlength{\tabcolsep}{2pt}
 \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
 \toprule Role & Comparator and scope\\\midrule
 General & A, SPY and QQQ (ETFs without orders)\\
-Naive & C=A, D=B at full exposure. Trailing P/E, signals only (Table~\ref{tab:signals})\\
-Ideal & Best of A/B per metric (Table~\ref{tab:hindsight})\\
-Advanced & Six-factor engine (external C)\\
+Naive & C=A, D=B at full exposure. Trailing P/E, signals only (Table~\ref{tab:signals}). Random exclusions (Section~\ref{sec:random})\\
+Ideal & Best of A/B per split and metric (Table~\ref{tab:hindsight})\\
+Advanced & Engine, external six-factor timing run (Appendix A)\\
 Proposed & B, two-vote screen before ranking\\
 \bottomrule\end{tabularx}\par}
 \end{minipage}\par
 \par\noindent\begin{minipage}{\linewidth}
-\tabcap{rules}{Validation Sharpe selection. Controls A and DCF + P/E. DCF + one, DCF and either multiple. CAGR and signed DD in \%.}
+\tabcap{rules}{Validation Sharpe selection, frozen before the holdout. Rows 1--2 are controls, rows 3--4 the prespecified candidates. DCF + one, DCF and either multiple. Bold, the selected value. CAGR and signed DD in \%.}
 \pairedtable{rules}{Rule}{CAGR & DD & Sharpe}
 \end{minipage}\par
-\techline{Frozen run}{One holdout evaluation with the selected rule fixed.}
 {\footnotesize
-We chose between two prespecified rules by validation Sharpe. Two votes scored 0.203 against 0.108 for mandatory DCF confirmation. I then compare the worst loss, net growth and trading costs.\par}
+Two votes scored 0.203 on validation Sharpe against 0.108 for mandatory DCF confirmation. We froze the two-vote rule before the holdout.\par}
 \metricspanel
 \topic{Transaction costs and turnover}
 {\footnotesize
-Using reported turnover at 6 bp per side, I estimate extra annual charges of 13.62 bp in development and 10.74 bp in validation. Net returns already include trading costs.\par}
+At 6 bp per side, I estimate extra annual costs of 13.62 bp in development, 10.74 bp in validation and 14.94 bp on the holdout. Net returns already include these costs.\par}
 \par\noindent\begin{minipage}{\linewidth}
 \tabcap{costs}{Annual charges in bp at fixed fills and NAV, using Table~\ref{tab:portfolio} turnover. Base rate per side, 1 bp commission plus 5 bp slippage.}
 \pairedtable{costs}{Rate}{A & B & B $-$ A}
@@ -322,30 +320,30 @@ Using reported turnover at 6 bp per side, I estimate extra annual charges of 13.
 \begingroup\renewcommand{\arraystretch}{1.075}\data{portfolio}{llrrrrrr}{Period & Portfolio & CAGR (\%) & Max DD (\%) & Sharpe & Calmar & NAV/yr & Trades}\endgroup
 \vspace{6pt}
 \includegraphics[width=\textwidth]{figures/portfolio.png}
-\figcap{portfolio}{Paired results from Table~\ref{tab:portfolio}. Signed drawdown, compound annual growth and annual traded value relative to mean closing NAV.}
+\figcap{portfolio}{Table~\ref{tab:portfolio} pairs by split. Turnover is annual traded value relative to mean closing NAV.}
 }
-\tabcap{changes}{Drawdown reduction, reduction for equal Calmar ($s^*$) and CAGR change (pp). Dash, growth sign change. Turnover relative to A. Published inputs from Table~\ref{tab:portfolio}.}
+\tabcap{changes}{Drawdown reduction, reduction for equal Calmar ($s^*$) and CAGR change (pp). Dash, growth sign change. Turnover relative to A.}
 \data{changes}{lrrrrr}{Period & DD & $s^*$ & CAGR & NAV/yr & Rel.}
 {\footnotesize
-The filter failed my consistency test in Eq.~\eqref{eq:comparison}. In development B's worst drawdown deepened by 1.47 points and annualized return fell by 5.46 points. The 8.42-point improvement in validation came in the very period we used to choose the rule. On the holdout, drawdown shrank from 30.53\% to 27.75\% while net CAGR fell from 42.84\% to 41.37\%.\par}
+B failed my consistency test. A won on all five measures in development (Table~\ref{tab:hindsight}). B's drawdown deepened by 1.47 points and its annualized return fell by 5.46 points. The 8.42-point improvement came in the period we used to choose B. On the holdout, drawdown shrank from 30.53\% to 27.75\% while net CAGR fell from 42.84\% to 41.37\%. B won on three metrics, but A earned more and traded less.\par}
 {\footnotesize
-I would take that trade. My first instinct was to compare 2.78 with 1.47. One measures a change in the worst loss, the other a change in an annual rate. The comparison I find useful is 2.78 against the 1.05 points needed to break even on Calmar. Calmar rose from 1.403 to 1.491 and Sharpe from 1.301 to 1.361. Turnover rose 19.33\%.\par}
+Before running the random exclusions, I would have taken that trade. My first instinct was to compare 2.78 with 1.47. One measures a change in the worst loss, the other a change in an annual rate. I find it more useful to compare 2.78 with the 1.05 points needed to break even on Calmar. Calmar rose from 1.403 to 1.491 and Sharpe from 1.301 to 1.361. Turnover rose 19.33\%. Section~\ref{sec:random} explains why I changed my mind.\par}
 \newpage
-\topic{External engine comparison}
+\topic{Paired circular block bootstrap}
 {\footnotesize
-The external six-factor timing engine had a slightly smaller holdout drawdown than B (27.44\% versus 27.75\%) and a lower CAGR (31.68\% versus 41.37\%). It changes exposure. B changes which stocks qualify.
-All 17 fields in the external baseline match ours each period, though summary data cannot verify individual fills. The engine fixes news and uses a neutral high-yield input before September 2023.\par}
-\tabcap{hindsight}{Best of A and B by metric in hindsight, from Table~\ref{tab:portfolio}. Minimum turnover (TO), maximum signed DD, CAGR, Sharpe and Calmar. No joint oracle.}
+I resampled daily A and B returns together in \evBlockSize-session blocks, wrapping at each split's end. I used \evDrawCount{} draws per split with seed \evBootSeed{}. The bounds are bootstrap percentiles.\par}
+\data{bootstrap}{llrr}{Split & Metric & B $-$ A & \evBootLevel{} interval}
+{\footnotesize
+Both intervals lie below zero in development and include zero in validation. They treat B as fixed. We had only a holdout summary.\par}
+\tabcap{hindsight}{Hindsight winners. Lower turnover (TO) wins.}
 \data{hindsight}{lrrrrr}{Period & CAGR & DD & Sharpe & Calmar & TO}
-{\footnotesize
-The development row gives me pause. A won on all five measures. On the holdout B won on three, but A still earned more and traded less (Figure~\ref{fig:portfolio}). A single holdout summary cannot establish statistical significance.\par}
 
 \wideresult{Drawdown paths and stock attribution}{%
 \includegraphics[width=\textwidth]{figures/daily_paths.png}
 \figcap{paths}{Daily closing NAV (USD thousands, separate scales) and signed drawdown from the running peak, with maximum losses marked. Development and validation only.}
 \vspace{4pt}
 \includegraphics[width=\textwidth]{figures/stock_attribution.png}
-\figcap{attribution}{Full-period net P\&L by stock, B less A in USD after fees (Table~\ref{tab:attribution}). All 96 development and 71 validation stocks, ranked within period, separate scales.}}
+\figcap{attribution}{Full-period net P\&L by stock, B less A in USD after fees (Table~\ref{tab:attribution}). All 96 development and 71 validation stocks, ranked within period, separate scales. ANET's $+$\$2,878.02 covers all of validation in this two-vote comparison, not the weighted strategy of Figure~\ref{fig:execution}.}}
 \begingroup
 \renewcommand{\arraystretch}{1.03}
 \tabcap{drawdowns}{Worst intervals in Figure~\ref{fig:paths} from daily net closes. Same-window comparison in Table~\ref{tab:windows}.}
@@ -366,57 +364,85 @@ The dollar amounts add up to the gap in ending wealth. CAGR uses each portfolio'
 \subsection{Case study of the November 2019 rebalance}
 \tabcap{case}{Unpaired November 4 exclusions and replacements, pre-screen ranks and hypothetical 63-session close-to-close price returns, November 1, 2019 to February 4, 2020. Exclusion inputs in Table~\ref{tab:bounds}. Dashes for missing votes.}
 {\small\setlength{\tabcolsep}{3pt}\input{tables/case_stocks.tex}\par}
-\note{Table~\ref{tab:bounds} contains the three sets of valuation inputs. The ranks precede the veto. Replacement status refers to portfolio membership and can include a stock already held.}
+\note{Replacement status refers to portfolio membership and can include a stock already held.}
 \tabcap{episode}{Complete simulated A trades starting on November 4, 2019, charges and net P\&L in USD. No complete Intuit exit record.}
 \data{episode}{lrrrr}{Ticker & Final exit & Fills & Cost & Net P\&L}
 \note{Intuit begins the example in Figure~\ref{fig:flow}. On November 4, A held 42 shares and B held none. A made no new Intuit purchase. The archive lacks a complete Intuit exit sequence.}
-\topic{NVIDIA across three horizons}
-\note{A sold its last NVIDIA shares on January~6 (Table~\ref{tab:episode}), before the 63-session window ended on February~4 (Table~\ref{tab:case}). The development gap includes all NVIDIA trades in both portfolios (Table~\ref{tab:attribution}). It cannot isolate the cost of this one exclusion.}
-\begingroup\small\setlength{\tabcolsep}{2pt}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lr@{}}
-\toprule Measurement & NVIDIA \\\midrule
-63-session price change & $+$22.11\%\\
-Simulated A trade, net & $+$\$2,823.34\\
-Development contribution, B less A & $-$\$33,492.64\\
-\bottomrule
-\end{tabular*}\par\endgroup
+\topic{What would allowing NVIDIA have changed?}
+\note{A sold its last NVIDIA shares on January~6 (Table~\ref{tab:episode}). The development gap includes all NVIDIA trades in both portfolios (Table~\ref{tab:attribution}). It cannot isolate the cost of this one exclusion.}
+{\footnotesize
+This post hoc check follows B in development from \mbox{\evNVStart} to \mbox{\evNVEnd}. The first exemption lasts one week. The longer one lasts while NVIDIA remains in the original top ten and all three methods still vote to exclude it.\par}
+\data{nvda}{lrr}{NVIDIA rule & Ending NAV & vs.\ exclusion}
+{\footnotesize
+Both gaps were under 1\% of B's ending NAV. Adobe and Fortinet both rose more than NVIDIA over the same 63 sessions. The replacements were unpaired, so I cannot treat NVIDIA's 22.11\% gain as the portfolio's missed return.\par}
 {\footnotesize
 If NVIDIA had fallen, I might be praising those same three votes. The information I had on November~1 would have been identical.
 I find exponential growth hard to grasp intuitively. The arithmetic of compounding is already in our DCF model. What I question is the assumption that revenue growth converges to 2.5\% by year ten in every scenario (Eq.~\eqref{eq:growthpath}). A technological breakthrough could sustain growth for longer. Evidence on R\&D across firms~\cite{chan2001} cannot tell me what NVIDIA was worth that day.
-Changing DCF alone would still leave two votes. I would revisit what the three estimates might all have missed and still ask what price the growth justifies. Even an exceptional company can be overpriced.
-Adobe and Fortinet both rose more than NVIDIA over the same 63 sessions. The replacements were unpaired, so I cannot treat NVIDIA's 22.11\% gain as the portfolio's missed return.\par}
+Changing DCF alone would still leave two votes. Even an exceptional company can be overpriced.\par}
+{\footnotesize\looseness=-1
+I do not think the problem was one bad call on NVIDIA. I suspect the filter would keep misjudging companies like it, because all three estimates rely on historical inputs. One company cannot prove that.\par}
 \newpage
-\subsection{Execution under cash constraints}\label{sec:execution}
+\subsection{Execution and an untradable holding}\label{sec:execution}
 \begingroup\compactmath
 \let\small\footnotesize\setlength{\parskip}{1pt}\renewcommand{\arraystretch}{1.01}
-\techline{Retrospective validation}{Weighted extension $K=1.983$ on the largest-to-smallest center ratio. Reused validation data after the test, separate from formal B and the earlier weighting study (Table~\ref{tab:weights}).}
+\techline{Weighted extension}{The ANET comparison uses a separate post hoc A2 strategy. It sets a $K=1.983$ cutoff on the ratio of highest to lowest valuation center.}
 \par\noindent\begin{minipage}{\linewidth}
 \noindent\makebox[\linewidth][c]{\includegraphics[width=.64\linewidth]{figures/execution.png}}%
-\figcap{execution}{Arista Networks (ANET), June 6, 2022 open. Equal 15\% pre-reserve targets, no ANET veto. Cash at order and stale DISCK marks in Table~\ref{tab:anet}.}
+\figcap{execution}{Arista Networks (ANET), June 6, 2022 open, post hoc weighted extension ($K=1.983$). Equal 15\% targets before reserves, no ANET veto. Cash and fills in Table~\ref{tab:anet}, week P\&L in Table~\ref{tab:week}.}
 \end{minipage}\par
-\par\noindent\begin{minipage}{\linewidth}
-\tabcap{week}{June 6--13, 2022, open-to-open net P\&L (USD), default execution. ANET prices \$26.31 and \$22.81. Gap = weighted minus selection. ANET share of this week's signed gap, 99.34\%.}
-\data{anet_week}{lrrr}{Component & Selection & Weighted & Gap}
-\end{minipage}\par
-\par\noindent\begin{minipage}{\linewidth}
-\tabcap{policies}{Validation by buy allocation. Top, weighted minus selection CAGR (pp) from first close or initial cash, and ending gap (USD). Bottom, loss magnitudes (\%) and reduction (selection minus weighted, pp), January 3--October 12, 2022. Differences before rounding.}
-\data{policies}{lrrr}{Allocation & Close & Cash & USD}
+\tabcap{week}{June 6--13, 2022 open-to-open P\&L (USD). Weighted minus selection, changing only the June 6 buy order.}
+\data{anet_priority}{lrr}{Component & Course order & ANET first}
+{\footnotesize
+Buying ANET first reversed its P\&L gap. The portfolio gap stayed positive. Neither pro rata rule preserved the drawdown advantage.\par}
+\tabcap{policies}{Weighted minus selection in validation. Only the first-close CAGR gap (pp) has a \evWeightedLevel{} interval, the central percentile range of 5,000 paired circular block bootstrap draws with 20-session blocks. Cash starts at initial capital. USD is the ending gap. Below, maximum losses (\%) and reduction (pp).}
+\data{policies}{lrrrr}{Allocation & Close & \evWeightedLevel{} interval & Cash & USD}
 \data{policy_losses}{lrrr}{Allocation & Selection & Weighted & Saved}
-\end{minipage}\par
 \endgroup
+\topic{Why buy order mattered for A and B}
 {\footnotesize
-\textbf{Execution sensitivity.}
-The weighted strategy tried to buy 280 ANET shares. With \$386.33 left, it could afford 14. I read this week as luck. What if ANET had risen? I cannot say, and I am not sure the advantage would repeat.
-Buying ANET first in both portfolios moved the weekly ANET gap from $+$\$823.16 to $-$\$6.56. Neither pro rata rule preserved the drawdown advantage (Table~\ref{tab:policies}, $Q=0$).
-I would give the filter no credit for shares we tried to buy but could not afford.\par}
+DISCK had no quotes after \evFinalQuote{}. A held \evDisckA{} shares and B held \evDisckB{}. The shares counted toward NAV at their last price. Neither portfolio could sell them to fund purchases. Both portfolios ran short of cash in \evCashWeeks{} weeks.\par}
+{\footnotesize
+Following Gu~\cite{guDiscovery}, we converted DISCK to WBD at $\evExchangeRatio$ before the \evFirstWBD{} open in a post hoc exploratory check. The exchange involved no cash or fees.\par}
+\tabcap{conversion}{Validation results for A and B only. Weeks count cash shortfalls after sales. Width, a measure of buy-order sensitivity, is P95 minus P5 of the B $-$ A CAGR gap over \evOrderPairs{} paired random buy sequences.}
+\data{conversion}{lrrrr}{Portfolio & CAGR (\%) & MDD (\%) & Sharpe & Weeks}
+{\footnotesize
+With WBD, A and B could fund all buys. Order no longer affected the CAGR gap. We did not rerun the weighted strategy with WBD, so its sensitivity is unknown.\par}
+\wideresult{Is it valuation?}{%
+\label{sec:random}
+\begingroup
+\small
+Each week we matched B's exclusion count within each original rank band (\evRankBands{}). Each of the \evNumPaths{} random paths gave every ticker a fixed priority. We dropped names in that order within each band. The course backtester recomputed all targets and fills with whole shares, cash limits and unchanged costs.\par
+\medskip
+\includegraphics[width=\textwidth]{figures/exclusions.pdf}
+\figcap{exclusions}{Validation after the DISCK exchange. Dark bars count random paths that match or exceed B.}
+\medskip
+\tabcap{exclusions}{Fixed priorities with course execution. WBD adds the share conversion. Each row compares B with random exclusions under the same treatment. MDD gain is a reduction in maximum drawdown relative to A.}
+\data{exclusions}{llrrrr}{Sample & Measure & B & Random median & Random P5--P95 & Random $\ge$ B}
+\endgroup}
+\topic{Return and drawdown give different answers}
+{\small
+In development, \evDevGrowth{} of random paths matched or exceeded B's CAGR and \evDevRisk{} matched or exceeded its drawdown improvement. The validation drawdown advantage did not appear in development. B's loss was deeper than A's.\par}
+{\small
+In validation the share earning at least B's CAGR rose from \evValGrowth{} to \evWBDGrowth{} after conversion. For drawdown reduction it rose from \evValRisk{} to \evWBDRisk{}. B still beat most paths on this measure. These shares describe the observed sample and include ties. They are not $p$-values.\par}
+\topic{How stable were the lists?}
+{\small
+B's list was more stable than most random lists. We measured overlap between adjacent weeks as the number of names on both lists divided by the number on either. In development B averaged \evOverlapDevB{} against a random median of \evOverlapDevMed{}. In validation the figures were \evOverlapValB{} and \evOverlapValMed{}.\par}
+{\small
+The difference in persistence makes it hard to isolate the effect of valuation. \hyperref[sec:matrix]{Appendix B} reports monthly priorities and pro rata fills.\par}
+\newpage
+\topic{What changed since Assignment 2?}
+{\small
+Our earlier placebo used gross returns on fractional target positions for the weighted extension~\cite{xiongXuA2}. Here we simulated orders and costs for the formal two-vote rule. The percentages are not directly comparable.\par}
+{\small
+This is a post hoc exploratory comparison. After conversion, the median random path earned more than B. B's smaller drawdown stood out only in validation, the period we used to choose it. That leaves me unsure how much credit belongs to valuation, and unwilling to rely on automatic exclusions.\par}
 \section{Conclusions}
-{\footnotesize
+{\footnotesize\looseness=-1
 In this paper, we have tested a two-vote filter for growth stocks. With three valid estimates, the median upper bound sets the cutoff.
-I would accept the lower holdout return for the smaller drawdown. The deeper loss in development keeps me from counting on that protection.
-With NVIDIA, we may have underestimated the future. With ANET, we may have overestimated ourselves. I now think ANET taught us the deeper lesson. Missing NVIDIA was an opportunity cost on one investment. Mistaking luck for skill could leave us carrying risks we do not even know we are taking.\par}
-{\footnotesize
+I would no longer use this filter to exclude stocks automatically. The deeper loss in development and the random-exclusion checks keep me from counting on that protection.
+With NVIDIA, we may have underestimated the future. With ANET, we may have overestimated ourselves. Now I think ANET taught us the deeper lesson. Missing NVIDIA was an opportunity cost. Mistaking luck for skill could leave us carrying risks we do not even know we are taking.\par}
+{\footnotesize\spaceskip=.28em plus .12em minus .12em
 Two votes are enough to make me look again. I would still decide whether to sell. We tested only automatic exclusions.
-I would test whether innovation and demand indicators improve growth forecasts. Across more stocks and market cycles, I would use paired block resampling~\cite{politis1994} to estimate confidence intervals for Sharpe ratio differences~\cite{ledoit2008}.\par}
+I would test whether innovation and demand indicators improve growth forecasts.\par}
 \clearpage
 \phantomsection\label{refstart}
 \begingroup
@@ -469,9 +495,41 @@ Partial trim restriction & 5 sessions\\
 
 \note{The two portfolios have different starting positions. DISCK remains marked in portfolio value despite the unavailable open. The comparison uses simulated fills in historical validation.}
 
+\topic{External engine comparison}
+\note{The external six-factor timing engine had a slightly smaller holdout drawdown than B (27.44\% versus 27.75\%) and a lower CAGR (31.68\% versus 41.37\%). It changes exposure. B changes which stocks qualify.}
+\note{All 17 fields in the external baseline match ours each period, though summary data cannot verify individual fills. The engine fixes news and uses a neutral high-yield input before September 2023.}
 \phantomsection\label{sec:sources}
 \topic{Data and contributions}
 \note{The course supplied the growth scores, FinRobot DCF code and portfolio simulator~\cite{courseA2}. Algorithm~\ref{alg:votes} follows the order loop in \texttt{portfolio/backtester.py}, lines 148--168.}
 \note{The formal results and the subsequent weighted experiment come from the joint Assignment~2 archive~\cite{xiongXuA2}. Jiao Xu developed the historical EV/EBITDA module. Patrick Xiong developed DCF and peer P/E, combined the votes, ran the portfolio experiments and audited execution.}
-\note{In Table~\ref{tab:portfolio}, Xinru Xiao supplied the SPY and QQQ benchmark statistics~\cite{xiaoETF}. The six-factor engine results are Xiaoyu Zhang's timing-only runs (external C)~\cite{zhangEngine}.}
+\note{In Table~\ref{tab:portfolio}, Xinru Xiao supplied the SPY and QQQ benchmark statistics~\cite{xiaoETF}. The six-factor engine results are Xiaoyu Zhang's timing-only runs (run C in that archive, Engine here)~\cite{zhangEngine}.}
+\clearpage
+\onecolumn
+\setcounter{table}{0}
+\renewcommand{\theHtable}{appendixB.\arabic{table}}
+\renewcommand{\thetable}{B\arabic{table}}
+\section*{Appendix B\quad Random exclusions under two execution rules}\label{sec:matrix}
+\begingroup
+\small
+The $2\times2$ comparison crosses ticker priority with buy allocation. It uses the original course treatment of DISCK. The conversion check in Table~\ref{tab:exclusions} used fixed priorities only.\par
+\textbf{Exclusions.} A fixed priority stays with a ticker for the whole path. Monthly priority changes at the start of each month. Both use the same weekly rank bands and removal counts. Each cell contains \evNumPaths{} complete paths.\par
+\textbf{Execution.} The course orders buys by the number of shares requested, smallest first. The alternative scales purchases to available cash, rounds down and assigns affordable shares in order of fractional remainder. Within a column group, A, B and the random portfolios follow the same execution rule.\par
+\newcommand{\matrixpanel}[3]{%
+\tabcap{#1}{#2. Each panel shows the two-vote rule (B), the random median and central range, and the share of random paths matching or exceeding B, including ties.}
+\begingroup\setlength{\tabcolsep}{1.5pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrr@{\hspace{12pt}}rrrr@{}}
+\toprule
+& & \multicolumn{4}{c}{Course execution} & \multicolumn{4}{c}{Pro rata with remainders}\\
+\cmidrule(r){3-6}\cmidrule(l){7-10}
+Priority & Measure & B & Median & P5--P95 & $\ge$ B & B & Median & P5--P95 & $\ge$ B\\\midrule
+\readrows tables/#3.tex \bottomrule
+\end{tabular*}\par\endgroup}
+\medskip
+\matrixpanel{matrixdev}{Development}{matrix_dev}
+\medskip
+\matrixpanel{matrixval}{Validation}{matrix_val}
+\medskip
+\textbf{Units.} Net CAGR is in percent. MDD gain measures the reduction from A's maximum drawdown in percentage points. Turnover is annual traded value divided by mean NAV. Sharpe, Calmar and Jaccard overlap are ratios. Two empty lists count as full overlap.\par
+\textbf{Reading the last columns.} Higher turnover means more trading. Higher overlap means a more persistent list. The ranges describe variation across paths on the same dates. They do not measure uncertainty about future returns.\par
+\endgroup
 \end{document}

@@ -1,0 +1,371 @@
+location,case,quantity,unit,csv,row_or_calculation,raw,displayed,pdf_page,verification
+7.2,dev + val,confidence,%,tables/paired_bootstrap.csv,lo and hi column suffix,95,95,5,matched
+7.2,dev,CAGR course_delta,pp,tables/paired_bootstrap.csv,dev / CAGR / course_delta,-5.46,-5.46,5,matched
+7.2,dev,CAGR lo95,pp,tables/paired_bootstrap.csv,dev / CAGR / lo95,-11.067086540522876,-11.07,5,matched
+7.2,dev,CAGR hi95,pp,tables/paired_bootstrap.csv,dev / CAGR / hi95,-0.8243639049230332,-0.82,5,matched
+7.2,dev,Sharpe course_delta,ratio,tables/paired_bootstrap.csv,dev / Sharpe / course_delta,-0.151,-0.151,5,matched
+7.2,dev,Sharpe lo95,ratio,tables/paired_bootstrap.csv,dev / Sharpe / lo95,-0.2930256056187861,-0.293,5,matched
+7.2,dev,Sharpe hi95,ratio,tables/paired_bootstrap.csv,dev / Sharpe / hi95,-0.01729383702843528,-0.017,5,matched
+7.2,val,CAGR course_delta,pp,tables/paired_bootstrap.csv,val / CAGR / course_delta,4.97,+4.97,5,matched
+7.2,val,CAGR lo95,pp,tables/paired_bootstrap.csv,val / CAGR / lo95,-1.9354082643328194,-1.94,5,matched
+7.2,val,CAGR hi95,pp,tables/paired_bootstrap.csv,val / CAGR / hi95,11.885804280919254,+11.89,5,matched
+7.2,val,Sharpe course_delta,ratio,tables/paired_bootstrap.csv,val / Sharpe / course_delta,0.175,+0.175,5,matched
+7.2,val,Sharpe lo95,ratio,tables/paired_bootstrap.csv,val / Sharpe / lo95,-0.06329561424512646,-0.063,5,matched
+7.2,val,Sharpe hi95,ratio,tables/paired_bootstrap.csv,val / Sharpe / hi95,0.40758219258600953,+0.408,5,matched
+7.2,dev + val,block,,tables/paired_bootstrap.csv,block,20,20,5,matched
+7.2,dev + val,draws,,tables/paired_bootstrap.csv,draws,5000,"5,000",5,matched
+7.2,dev + val,seed,,tables/paired_bootstrap.csv,seed,20261124,20261124,5,matched
+7.4,NVDA,NVStart,,formal/cases/nvda_episode_equity.csv,first/last session,2019-11-01,2019-11-01,7,matched
+7.4,NVDA,NVEnd,,formal/cases/nvda_episode_equity.csv,first/last session,2020-02-04,2020-02-04,7,matched
+7.4,Exclude,ending NAV,USD,formal/cases/nvda_episode_equity.csv,2020-02-04 / frozen,174883.167232,"174,883.17",7,matched
+7.4,Exclude,relative gap,%,formal/cases/nvda_episode_equity.csv,100 * (ending NAV / frozen - 1),0,0.00,7,matched
+7.4,Allow for one week,ending NAV,USD,formal/cases/one_week_exemption_equity.csv,2020-02-04 / NVDA,174769.47459600001,"174,769.47",7,matched
+7.4,Allow for one week,relative gap,%,formal/cases/one_week_exemption_equity.csv,100 * (ending NAV / frozen - 1),-0.06501062269141395143874517818,-0.07,7,matched
+7.4,Allow throughout episode,ending NAV,USD,formal/cases/nvda_episode_equity.csv,2020-02-04 / exempt_NVDA_first_episode,175984.182076,"175,984.18",7,matched
+7.4,Allow throughout episode,relative gap,%,formal/cases/nvda_episode_equity.csv,100 * (ending NAV / frozen - 1),0.6295716514210848941814297345,+0.63,7,matched
+Table 17,course,ANET,USD,extension/anet/val_counterfactuals.csv,course / all minus baseline / anet_week_pnl,823.163012,+823.16,7,matched
+Table 17,June6_ANET_first_buy,ANET,USD,extension/anet/val_counterfactuals.csv,June6_ANET_first_buy / all minus baseline / anet_week_pnl,-6.562484,-6.56,7,matched
+Table 17,course,Portfolio,USD,extension/anet/val_counterfactuals.csv,course / all minus baseline / portfolio_week_pnl,828.617724000011,+828.62,7,matched
+Table 17,June6_ANET_first_buy,Portfolio,USD,extension/anet/val_counterfactuals.csv,June6_ANET_first_buy / all minus baseline / portfolio_week_pnl,35.218694000003,+35.22,7,matched
+Table 18,weighted,confidence,%,extension/anet/val_comparison.csv,lo and hi columns for gap_pp,90,90,7,matched
+Table 18,course,gap_pp,pp,extension/anet/val_comparison.csv,course / gap_pp,1.2018952813826478,+1.202,7,matched
+Table 18,course,lo90_pp,pp,extension/anet/val_comparison.csv,course / lo90_pp,-0.5676508878017393,-0.568,7,matched
+Table 18,course,hi90_pp,pp,extension/anet/val_comparison.csv,course / hi90_pp,2.8629094592973483,+2.863,7,matched
+Table 18,course,initial_capital_gap_pp,pp,extension/anet/execution_gap_by_start.csv,course / initial_capital_gap_pp,1.05190656620473,+1.052,7,matched
+Table 18,course,portfolio_delta_usd,USD,extension/anet/val_comparison.csv,course / portfolio_delta_usd,2042.6401140000173,"+2,042.64",7,matched
+Table 18,pro_rata_floor,gap_pp,pp,extension/anet/val_comparison.csv,pro_rata_floor / gap_pp,0.012080254326030104,+0.012,7,matched
+Table 18,pro_rata_floor,lo90_pp,pp,extension/anet/val_comparison.csv,pro_rata_floor / lo90_pp,-1.3980183608650645,-1.398,7,matched
+Table 18,pro_rata_floor,hi90_pp,pp,extension/anet/val_comparison.csv,pro_rata_floor / hi90_pp,1.1835733863008762,+1.184,7,matched
+Table 18,pro_rata_floor,initial_capital_gap_pp,pp,extension/anet/execution_gap_by_start.csv,pro_rata_floor / initial_capital_gap_pp,-0.13763753660689382,-0.138,7,matched
+Table 18,pro_rata_floor,portfolio_delta_usd,USD,extension/anet/val_comparison.csv,pro_rata_floor / portfolio_delta_usd,-265.8118419999928,-265.81,7,matched
+Table 18,pro_rata_remainders,gap_pp,pp,extension/anet/val_comparison.csv,pro_rata_remainders / gap_pp,-0.0365814426144917,-0.037,7,matched
+Table 18,pro_rata_remainders,lo90_pp,pp,extension/anet/val_comparison.csv,pro_rata_remainders / lo90_pp,-1.4525552568914648,-1.453,7,matched
+Table 18,pro_rata_remainders,hi90_pp,pp,extension/anet/val_comparison.csv,pro_rata_remainders / hi90_pp,1.1439836000132388,+1.144,7,matched
+Table 18,pro_rata_remainders,initial_capital_gap_pp,pp,extension/anet/execution_gap_by_start.csv,pro_rata_remainders / initial_capital_gap_pp,-0.1861710255316451,-0.186,7,matched
+Table 18,pro_rata_remainders,portfolio_delta_usd,USD,extension/anet/val_comparison.csv,pro_rata_remainders / portfolio_delta_usd,-359.18180800001164,-359.18,7,matched
+7.5,DISCK,FinalQuote,,formal/val_A_selection_equity.csv,session before first untradable open,2022-04-08,"April 8, 2022",7,matched
+7.5,DISCK,FirstWBD,,extension/anet/disck_unpriced.csv,first untradable DISCK open,2022-04-11,"April 11, 2022",7,matched
+7.5,A,DISCK shares,,paths_disck.csv,formal/course/A / DISCK_0408,477,477,7,matched
+7.5,B,DISCK shares,,paths_disck.csv,formal/course/B / DISCK_0408,509,509,7,matched
+7.5,A and B,shares added per DISCK,,paths_disck.csv,WBD_added / DISCK_0408,1,1:1,7,matched
+7.5,order,matched pairs,,paths_disck.csv,pair A and B by path_id,500,500,7,matched
+Table 19,Course,random buy width,pp,paths_disck.csv,original / order / P95(B-A) - P5(B-A),2.9415,2.94,7,matched
+Table 19,Course A,CAGR,%,paths_disck.csv,formal/course/A / original_CAGR,-3.2,-3.20,7,matched
+Table 19,Course A,MDD,%,paths_disck.csv,formal/course/A / original_MDD,42.52,42.52,7,matched
+Table 19,Course A,Sharpe,ratio,paths_disck.csv,formal/course/A / original_Sharpe,0.028,0.028,7,matched
+Table 19,Course A,cash_weeks,weeks,paths_disck.csv,formal/course/A / original_cash_weeks,90,90,7,matched
+Table 19,Course B,CAGR,%,paths_disck.csv,formal/course/B / original_CAGR,1.77,1.77,7,matched
+Table 19,Course B,MDD,%,paths_disck.csv,formal/course/B / original_MDD,34.1,34.10,7,matched
+Table 19,Course B,Sharpe,ratio,paths_disck.csv,formal/course/B / original_Sharpe,0.203,0.203,7,matched
+Table 19,Course B,cash_weeks,weeks,paths_disck.csv,formal/course/B / original_cash_weeks,90,90,7,matched
+Table 19,WBD,random buy width,pp,paths_disck.csv,converted / order / P95(B-A) - P5(B-A),0.00,0.00,7,matched
+Table 19,WBD A,CAGR,%,paths_disck.csv,formal/course/A / converted_CAGR,-2.53,-2.53,7,matched
+Table 19,WBD A,MDD,%,paths_disck.csv,formal/course/A / converted_MDD,43.94,43.94,7,matched
+Table 19,WBD A,Sharpe,ratio,paths_disck.csv,formal/course/A / converted_Sharpe,0.073,0.073,7,matched
+Table 19,WBD A,cash_weeks,weeks,paths_disck.csv,formal/course/A / converted_cash_weeks,0,0,7,matched
+Table 19,WBD B,CAGR,%,paths_disck.csv,formal/course/B / converted_CAGR,0.42,0.42,7,matched
+Table 19,WBD B,MDD,%,paths_disck.csv,formal/course/B / converted_MDD,36.7,36.70,7,matched
+Table 19,WBD B,Sharpe,ratio,paths_disck.csv,formal/course/B / converted_Sharpe,0.167,0.167,7,matched
+Table 19,WBD B,cash_weeks,weeks,paths_disck.csv,formal/course/B / converted_cash_weeks,0,0,7,matched
+7.6 / Appendix B,all,paths per cell,,table_followup.csv,"course_n and pro_rata_remainders_n, verified against unique IDs",500,500,"8, 11",matched
+7.6,rank strata,eligible ranks,,placebo_counts.csv,k_* column names,"1--10, 11--20, 21+","1--10, 11--20 and 21+",8,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,CAGR B,%,table_followup.csv + paths_followup.csv + paths_execution.csv,B,21.25,21.25,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,CAGR median,%,table_followup.csv + paths_followup.csv + paths_execution.csv,median,23.18,23.18,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,CAGR q05,%,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,19.8065,19.81,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,CAGR q95,%,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,27.34,27.34,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,CAGR at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),415,415,11,numerator verified through printed rate
+Appendix B,dev / monthly / pro_rata_remainders / original,CAGR rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 415 / 500,83,83.0,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,MDD_improvement B,pp,table_followup.csv + paths_followup.csv + paths_execution.csv,B,-1.47,-1.47,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,MDD_improvement median,pp,table_followup.csv + paths_followup.csv + paths_execution.csv,median,-0.085,-0.09,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,MDD_improvement q05,pp,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,-2.4855,-2.49,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,MDD_improvement q95,pp,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,3.042,3.04,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,MDD_improvement at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),410,410,11,numerator verified through printed rate
+Appendix B,dev / monthly / pro_rata_remainders / original,MDD_improvement rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 410 / 500,82,82.0,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,Sharpe B,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,B,0.829,0.829,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,Sharpe median,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,median,0.89,0.890,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,Sharpe q05,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,0.7909,0.791,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,Sharpe q95,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,1.009,1.009,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,Sharpe at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),419,419,11,numerator verified through printed rate
+Appendix B,dev / monthly / pro_rata_remainders / original,Sharpe rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 419 / 500,83.8,83.8,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,Calmar B,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,B,0.616,0.616,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,Calmar median,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,median,0.708,0.708,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,Calmar q05,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,0.57195,0.572,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,Calmar q95,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,0.86215,0.862,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,Calmar at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),436,436,11,numerator verified through printed rate
+Appendix B,dev / monthly / pro_rata_remainders / original,Calmar rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 436 / 500,87.2,87.2,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,annual_turnover B,NAV/yr,table_followup.csv + paths_followup.csv + paths_execution.csv,B,12.746180725573284,12.75,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,annual_turnover median,NAV/yr,table_followup.csv + paths_followup.csv + paths_execution.csv,median,14.640127787591899,14.64,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,annual_turnover q05,NAV/yr,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,14.10503893044532005,14.11,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,annual_turnover q95,NAV/yr,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,15.1692471103343407,15.17,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,annual_turnover at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),500,500,11,numerator verified through printed rate
+Appendix B,dev / monthly / pro_rata_remainders / original,annual_turnover rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 500 / 500,100,100.0,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,Jaccard B,fraction,table_followup.csv + paths_followup.csv + paths_execution.csv,B,0.8714446916404228,0.8714,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,Jaccard median,fraction,table_followup.csv + paths_followup.csv + paths_execution.csv,median,0.76832983450528515,0.7683,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,Jaccard q05,fraction,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,0.76599934547609661,0.7660,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,Jaccard q95,fraction,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,0.770612050307205605,0.7706,11,matched
+Appendix B,dev / monthly / pro_rata_remainders / original,Jaccard at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),0,0,11,numerator verified through printed rate
+Appendix B,dev / monthly / pro_rata_remainders / original,Jaccard rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 0 / 500,0,0.0,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,CAGR B,%,table_followup.csv + paths_followup.csv + paths_execution.csv,B,0.05,0.05,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,CAGR median,%,table_followup.csv + paths_followup.csv + paths_execution.csv,median,-0.345,-0.35,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,CAGR q05,%,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,-3.7515,-3.75,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,CAGR q95,%,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,3.645,3.65,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,CAGR at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),219,219,11,numerator verified through printed rate
+Appendix B,val / monthly / pro_rata_remainders / original,CAGR rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 219 / 500,43.8,43.8,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,MDD_improvement B,pp,table_followup.csv + paths_followup.csv + paths_execution.csv,B,7.27,7.27,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,MDD_improvement median,pp,table_followup.csv + paths_followup.csv + paths_execution.csv,median,4.01,4.01,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,MDD_improvement q05,pp,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,0.4195,0.42,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,MDD_improvement q95,pp,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,7.3905,7.39,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,MDD_improvement at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),31,31,11,numerator verified through printed rate
+Appendix B,val / monthly / pro_rata_remainders / original,MDD_improvement rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 31 / 500,6.2,6.2,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,Sharpe B,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,B,0.142,0.142,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,Sharpe median,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,median,0.131,0.131,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,Sharpe q05,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,0.0069,0.007,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,Sharpe q95,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,0.27005,0.270,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,Sharpe at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),227,227,11,numerator verified through printed rate
+Appendix B,val / monthly / pro_rata_remainders / original,Sharpe rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 227 / 500,45.4,45.4,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,Calmar B,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,B,0.001,0.001,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,Calmar median,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,median,-0.009,-0.009,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,Calmar q05,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,-0.09205,-0.092,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,Calmar q95,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,0.10105,0.101,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,Calmar at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),219,219,11,numerator verified through printed rate
+Appendix B,val / monthly / pro_rata_remainders / original,Calmar rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 219 / 500,43.8,43.8,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,annual_turnover B,NAV/yr,table_followup.csv + paths_followup.csv + paths_execution.csv,B,10.99189169397182,10.99,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,annual_turnover median,NAV/yr,table_followup.csv + paths_followup.csv + paths_execution.csv,median,12.2935287522690875,12.29,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,annual_turnover q05,NAV/yr,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,11.67051298506908545,11.67,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,annual_turnover q95,NAV/yr,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,14.0662514350581547,14.07,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,annual_turnover at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),500,500,11,numerator verified through printed rate
+Appendix B,val / monthly / pro_rata_remainders / original,annual_turnover rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 500 / 500,100,100.0,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,Jaccard B,fraction,table_followup.csv + paths_followup.csv + paths_execution.csv,B,0.8720716415999562,0.8721,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,Jaccard median,fraction,table_followup.csv + paths_followup.csv + paths_execution.csv,median,0.7171074335449776,0.7171,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,Jaccard q05,fraction,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,0.71210072729841971,0.7121,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,Jaccard q95,fraction,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,0.721741246800592165,0.7217,11,matched
+Appendix B,val / monthly / pro_rata_remainders / original,Jaccard at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),0,0,11,numerator verified through printed rate
+Appendix B,val / monthly / pro_rata_remainders / original,Jaccard rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 0 / 500,0,0.0,11,matched
+Table 20 / Appendix B,dev / fixed / course / original,CAGR B,%,table_followup.csv + paths_followup.csv + paths_execution.csv,B,21.25,21.25,"8, 11",matched
+Table 20 / Appendix B,dev / fixed / course / original,CAGR median,%,table_followup.csv + paths_followup.csv + paths_execution.csv,median,23.535,23.54,"8, 11",matched
+Table 20 / Appendix B,dev / fixed / course / original,CAGR q05,%,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,18.4875,18.49,"8, 11",matched
+Table 20 / Appendix B,dev / fixed / course / original,CAGR q95,%,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,28.046,28.05,"8, 11",matched
+Table 20 / Appendix B,dev / fixed / course / original,CAGR at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),381,381,8,matched
+Table 20 / Appendix B,dev / fixed / course / original,CAGR rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 381 / 500,76.2,76.2,"8, 11",matched
+Table 20 / Appendix B,dev / fixed / course / original,MDD_improvement B,pp,table_followup.csv + paths_followup.csv + paths_execution.csv,B,-1.47,-1.47,"8, 11",matched
+Table 20 / Appendix B,dev / fixed / course / original,MDD_improvement median,pp,table_followup.csv + paths_followup.csv + paths_execution.csv,median,-0.31,-0.31,"8, 11",matched
+Table 20 / Appendix B,dev / fixed / course / original,MDD_improvement q05,pp,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,-2.291,-2.29,"8, 11",matched
+Table 20 / Appendix B,dev / fixed / course / original,MDD_improvement q95,pp,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,2.9205,2.92,"8, 11",matched
+Table 20 / Appendix B,dev / fixed / course / original,MDD_improvement at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),420,420,8,matched
+Table 20 / Appendix B,dev / fixed / course / original,MDD_improvement rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 420 / 500,84,84.0,"8, 11",matched
+Appendix B,dev / fixed / course / original,Sharpe B,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,B,0.829,0.829,11,matched
+Appendix B,dev / fixed / course / original,Sharpe median,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,median,0.8995,0.900,11,matched
+Appendix B,dev / fixed / course / original,Sharpe q05,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,0.74995,0.750,11,matched
+Appendix B,dev / fixed / course / original,Sharpe q95,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,1.025,1.025,11,matched
+Appendix B,dev / fixed / course / original,Sharpe at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),388,388,11,numerator verified through printed rate
+Appendix B,dev / fixed / course / original,Sharpe rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 388 / 500,77.6,77.6,11,matched
+Appendix B,dev / fixed / course / original,Calmar B,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,B,0.616,0.616,11,matched
+Appendix B,dev / fixed / course / original,Calmar median,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,median,0.7145,0.715,11,matched
+Appendix B,dev / fixed / course / original,Calmar q05,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,0.53085,0.531,11,matched
+Appendix B,dev / fixed / course / original,Calmar q95,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,0.8872,0.887,11,matched
+Appendix B,dev / fixed / course / original,Calmar at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),408,408,11,numerator verified through printed rate
+Appendix B,dev / fixed / course / original,Calmar rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 408 / 500,81.6,81.6,11,matched
+Appendix B,dev / fixed / course / original,annual_turnover B,NAV/yr,table_followup.csv + paths_followup.csv + paths_execution.csv,B,12.746180725573284,12.75,11,matched
+Appendix B,dev / fixed / course / original,annual_turnover median,NAV/yr,table_followup.csv + paths_followup.csv + paths_execution.csv,median,12.8892309756218485,12.89,11,matched
+Appendix B,dev / fixed / course / original,annual_turnover q05,NAV/yr,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,12.3515337996745169,12.35,11,matched
+Appendix B,dev / fixed / course / original,annual_turnover q95,NAV/yr,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,13.52264080624514005,13.52,11,matched
+Appendix B,dev / fixed / course / original,annual_turnover at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),335,335,11,numerator verified through printed rate
+Appendix B,dev / fixed / course / original,annual_turnover rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 335 / 500,67,67.0,11,matched
+Appendix B,dev / fixed / course / original,Jaccard B,fraction,table_followup.csv + paths_followup.csv + paths_execution.csv,B,0.8714446916404228,0.8714,"8, 11",matched
+Appendix B,dev / fixed / course / original,Jaccard median,fraction,table_followup.csv + paths_followup.csv + paths_execution.csv,median,0.8616447564534906,0.8616,"8, 11",matched
+Appendix B,dev / fixed / course / original,Jaccard q05,fraction,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,0.85516971787728284,0.8552,11,matched
+Appendix B,dev / fixed / course / original,Jaccard q95,fraction,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,0.86856144312806607,0.8686,11,matched
+Appendix B,dev / fixed / course / original,Jaccard at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),3,3,11,numerator verified through printed rate
+Appendix B,dev / fixed / course / original,Jaccard rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 3 / 500,0.6,0.6,11,matched
+Table 20 / Appendix B,val / fixed / course / original,CAGR B,%,table_followup.csv + paths_followup.csv + paths_execution.csv,B,1.77,1.77,"8, 11",matched
+Table 20 / Appendix B,val / fixed / course / original,CAGR median,%,table_followup.csv + paths_followup.csv + paths_execution.csv,median,0.88,0.88,"8, 11",matched
+Table 20 / Appendix B,val / fixed / course / original,CAGR q05,%,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,-2.5885,-2.59,"8, 11",matched
+Table 20 / Appendix B,val / fixed / course / original,CAGR q95,%,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,4.631,4.63,"8, 11",matched
+Table 20 / Appendix B,val / fixed / course / original,CAGR at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),169,169,8,matched
+Table 20 / Appendix B,val / fixed / course / original,CAGR rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 169 / 500,33.8,33.8,"8, 11",matched
+Table 20 / Appendix B,val / fixed / course / original,MDD_improvement B,pp,table_followup.csv + paths_followup.csv + paths_execution.csv,B,8.42,8.42,"8, 11",matched
+Table 20 / Appendix B,val / fixed / course / original,MDD_improvement median,pp,table_followup.csv + paths_followup.csv + paths_execution.csv,median,4.305,4.31,"8, 11",matched
+Table 20 / Appendix B,val / fixed / course / original,MDD_improvement q05,pp,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,1.229,1.23,"8, 11",matched
+Table 20 / Appendix B,val / fixed / course / original,MDD_improvement q95,pp,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,7.7635,7.76,"8, 11",matched
+Table 20 / Appendix B,val / fixed / course / original,MDD_improvement at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),13,13,8,matched
+Table 20 / Appendix B,val / fixed / course / original,MDD_improvement rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 13 / 500,2.6,2.6,"8, 11",matched
+Appendix B,val / fixed / course / original,Sharpe B,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,B,0.203,0.203,11,matched
+Appendix B,val / fixed / course / original,Sharpe median,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,median,0.1745,0.175,11,matched
+Appendix B,val / fixed / course / original,Sharpe q05,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,0.05285,0.053,11,matched
+Appendix B,val / fixed / course / original,Sharpe q95,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,0.301,0.301,11,matched
+Appendix B,val / fixed / course / original,Sharpe at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),174,174,11,numerator verified through printed rate
+Appendix B,val / fixed / course / original,Sharpe rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 174 / 500,34.8,34.8,11,matched
+Appendix B,val / fixed / course / original,Calmar B,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,B,0.052,0.052,11,matched
+Appendix B,val / fixed / course / original,Calmar median,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,median,0.023,0.023,11,matched
+Appendix B,val / fixed / course / original,Calmar q05,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,-0.0641,-0.064,11,matched
+Appendix B,val / fixed / course / original,Calmar q95,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,0.12725,0.127,11,matched
+Appendix B,val / fixed / course / original,Calmar at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),157,157,11,numerator verified through printed rate
+Appendix B,val / fixed / course / original,Calmar rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 157 / 500,31.4,31.4,11,matched
+Appendix B,val / fixed / course / original,annual_turnover B,NAV/yr,table_followup.csv + paths_followup.csv + paths_execution.csv,B,11.502613330098566,11.50,11,matched
+Appendix B,val / fixed / course / original,annual_turnover median,NAV/yr,table_followup.csv + paths_followup.csv + paths_execution.csv,median,11.8738441457537435,11.87,11,matched
+Appendix B,val / fixed / course / original,annual_turnover q05,NAV/yr,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,11.31273570655422045,11.31,11,matched
+Appendix B,val / fixed / course / original,annual_turnover q95,NAV/yr,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,12.9935278168521817,12.99,11,matched
+Appendix B,val / fixed / course / original,annual_turnover at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),415,415,11,numerator verified through printed rate
+Appendix B,val / fixed / course / original,annual_turnover rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 415 / 500,83,83.0,11,matched
+Appendix B,val / fixed / course / original,Jaccard B,fraction,table_followup.csv + paths_followup.csv + paths_execution.csv,B,0.8720716415999562,0.8721,"8, 11",matched
+Appendix B,val / fixed / course / original,Jaccard median,fraction,table_followup.csv + paths_followup.csv + paths_execution.csv,median,0.8516364483696407,0.8516,"8, 11",matched
+Appendix B,val / fixed / course / original,Jaccard q05,fraction,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,0.839933291583784395,0.8399,11,matched
+Appendix B,val / fixed / course / original,Jaccard q95,fraction,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,0.86277298766390818,0.8628,11,matched
+Appendix B,val / fixed / course / original,Jaccard at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),0,0,11,numerator verified through printed rate
+Appendix B,val / fixed / course / original,Jaccard rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 0 / 500,0,0.0,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,CAGR B,%,table_followup.csv + paths_followup.csv + paths_execution.csv,B,21.25,21.25,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,CAGR median,%,table_followup.csv + paths_followup.csv + paths_execution.csv,median,23.535,23.54,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,CAGR q05,%,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,18.4875,18.49,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,CAGR q95,%,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,28.046,28.05,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,CAGR at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),381,381,11,numerator verified through printed rate
+Appendix B,dev / fixed / pro_rata_remainders / original,CAGR rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 381 / 500,76.2,76.2,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,MDD_improvement B,pp,table_followup.csv + paths_followup.csv + paths_execution.csv,B,-1.47,-1.47,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,MDD_improvement median,pp,table_followup.csv + paths_followup.csv + paths_execution.csv,median,-0.31,-0.31,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,MDD_improvement q05,pp,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,-2.291,-2.29,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,MDD_improvement q95,pp,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,2.9205,2.92,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,MDD_improvement at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),420,420,11,numerator verified through printed rate
+Appendix B,dev / fixed / pro_rata_remainders / original,MDD_improvement rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 420 / 500,84,84.0,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,Sharpe B,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,B,0.829,0.829,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,Sharpe median,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,median,0.8995,0.900,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,Sharpe q05,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,0.74995,0.750,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,Sharpe q95,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,1.025,1.025,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,Sharpe at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),388,388,11,numerator verified through printed rate
+Appendix B,dev / fixed / pro_rata_remainders / original,Sharpe rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 388 / 500,77.6,77.6,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,Calmar B,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,B,0.616,0.616,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,Calmar median,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,median,0.7145,0.715,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,Calmar q05,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,0.53085,0.531,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,Calmar q95,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,0.8872,0.887,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,Calmar at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),408,408,11,numerator verified through printed rate
+Appendix B,dev / fixed / pro_rata_remainders / original,Calmar rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 408 / 500,81.6,81.6,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,annual_turnover B,NAV/yr,table_followup.csv + paths_followup.csv + paths_execution.csv,B,12.746180725573284,12.75,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,annual_turnover median,NAV/yr,table_followup.csv + paths_followup.csv + paths_execution.csv,median,12.8892309756218485,12.89,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,annual_turnover q05,NAV/yr,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,12.3515337996745169,12.35,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,annual_turnover q95,NAV/yr,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,13.52264080624514005,13.52,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,annual_turnover at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),335,335,11,numerator verified through printed rate
+Appendix B,dev / fixed / pro_rata_remainders / original,annual_turnover rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 335 / 500,67,67.0,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,Jaccard B,fraction,table_followup.csv + paths_followup.csv + paths_execution.csv,B,0.8714446916404228,0.8714,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,Jaccard median,fraction,table_followup.csv + paths_followup.csv + paths_execution.csv,median,0.8616447564534906,0.8616,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,Jaccard q05,fraction,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,0.85516971787728284,0.8552,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,Jaccard q95,fraction,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,0.86856144312806607,0.8686,11,matched
+Appendix B,dev / fixed / pro_rata_remainders / original,Jaccard at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),3,3,11,numerator verified through printed rate
+Appendix B,dev / fixed / pro_rata_remainders / original,Jaccard rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 3 / 500,0.6,0.6,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,CAGR B,%,table_followup.csv + paths_followup.csv + paths_execution.csv,B,0.05,0.05,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,CAGR median,%,table_followup.csv + paths_followup.csv + paths_execution.csv,median,0.06,0.06,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,CAGR q05,%,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,-3.7715,-3.77,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,CAGR q95,%,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,4.5825,4.58,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,CAGR at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),251,251,11,numerator verified through printed rate
+Appendix B,val / fixed / pro_rata_remainders / original,CAGR rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 251 / 500,50.2,50.2,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,MDD_improvement B,pp,table_followup.csv + paths_followup.csv + paths_execution.csv,B,7.27,7.27,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,MDD_improvement median,pp,table_followup.csv + paths_followup.csv + paths_execution.csv,median,3.805,3.81,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,MDD_improvement q05,pp,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,0.6485,0.65,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,MDD_improvement q95,pp,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,7.5115,7.51,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,MDD_improvement at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),28,28,11,numerator verified through printed rate
+Appendix B,val / fixed / pro_rata_remainders / original,MDD_improvement rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 28 / 500,5.6,5.6,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,Sharpe B,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,B,0.142,0.142,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,Sharpe median,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,median,0.1475,0.148,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,Sharpe q05,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,0.0069,0.007,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,Sharpe q95,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,0.29905,0.299,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,Sharpe at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),264,264,11,numerator verified through printed rate
+Appendix B,val / fixed / pro_rata_remainders / original,Sharpe rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 264 / 500,52.8,52.8,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,Calmar B,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,B,0.001,0.001,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,Calmar median,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,median,0.0015,0.002,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,Calmar q05,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,-0.09305,-0.093,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,Calmar q95,ratio,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,0.1222,0.122,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,Calmar at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),252,252,11,numerator verified through printed rate
+Appendix B,val / fixed / pro_rata_remainders / original,Calmar rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 252 / 500,50.4,50.4,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,annual_turnover B,NAV/yr,table_followup.csv + paths_followup.csv + paths_execution.csv,B,10.99189169397182,10.99,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,annual_turnover median,NAV/yr,table_followup.csv + paths_followup.csv + paths_execution.csv,median,11.4024133475849305,11.40,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,annual_turnover q05,NAV/yr,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,10.81279562238728575,10.81,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,annual_turnover q95,NAV/yr,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,12.9935278168521817,12.99,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,annual_turnover at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),422,422,11,numerator verified through printed rate
+Appendix B,val / fixed / pro_rata_remainders / original,annual_turnover rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 422 / 500,84.4,84.4,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,Jaccard B,fraction,table_followup.csv + paths_followup.csv + paths_execution.csv,B,0.8720716415999562,0.8721,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,Jaccard median,fraction,table_followup.csv + paths_followup.csv + paths_execution.csv,median,0.8516364483696407,0.8516,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,Jaccard q05,fraction,table_followup.csv + paths_followup.csv + paths_execution.csv,q05,0.839933291583784395,0.8399,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,Jaccard q95,fraction,table_followup.csv + paths_followup.csv + paths_execution.csv,q95,0.86277298766390818,0.8628,11,matched
+Appendix B,val / fixed / pro_rata_remainders / original,Jaccard at_least_B,paths,table_followup.csv + paths_followup.csv + paths_execution.csv,count(x >= B),0,0,11,numerator verified through printed rate
+Appendix B,val / fixed / pro_rata_remainders / original,Jaccard rate_pct,%,table_followup.csv + paths_followup.csv + paths_execution.csv,100 * 0 / 500,0,0.0,11,matched
+Appendix B,dev / monthly / course / original,CAGR B,%,table_followup.csv + paths_placebo.csv + paths_execution.csv,B,21.25,21.25,11,matched
+Appendix B,dev / monthly / course / original,CAGR median,%,table_followup.csv + paths_placebo.csv + paths_execution.csv,median,23.18,23.18,11,matched
+Appendix B,dev / monthly / course / original,CAGR q05,%,table_followup.csv + paths_placebo.csv + paths_execution.csv,q05,19.8065,19.81,11,matched
+Appendix B,dev / monthly / course / original,CAGR q95,%,table_followup.csv + paths_placebo.csv + paths_execution.csv,q95,27.34,27.34,11,matched
+Appendix B,dev / monthly / course / original,CAGR at_least_B,paths,table_followup.csv + paths_placebo.csv + paths_execution.csv,count(x >= B),415,415,11,numerator verified through printed rate
+Appendix B,dev / monthly / course / original,CAGR rate_pct,%,table_followup.csv + paths_placebo.csv + paths_execution.csv,100 * 415 / 500,83,83.0,11,matched
+Appendix B,dev / monthly / course / original,MDD_improvement B,pp,table_followup.csv + paths_placebo.csv + paths_execution.csv,B,-1.47,-1.47,11,matched
+Appendix B,dev / monthly / course / original,MDD_improvement median,pp,table_followup.csv + paths_placebo.csv + paths_execution.csv,median,-0.085,-0.09,11,matched
+Appendix B,dev / monthly / course / original,MDD_improvement q05,pp,table_followup.csv + paths_placebo.csv + paths_execution.csv,q05,-2.4855,-2.49,11,matched
+Appendix B,dev / monthly / course / original,MDD_improvement q95,pp,table_followup.csv + paths_placebo.csv + paths_execution.csv,q95,3.042,3.04,11,matched
+Appendix B,dev / monthly / course / original,MDD_improvement at_least_B,paths,table_followup.csv + paths_placebo.csv + paths_execution.csv,count(x >= B),410,410,11,numerator verified through printed rate
+Appendix B,dev / monthly / course / original,MDD_improvement rate_pct,%,table_followup.csv + paths_placebo.csv + paths_execution.csv,100 * 410 / 500,82,82.0,11,matched
+Appendix B,dev / monthly / course / original,Sharpe B,ratio,table_followup.csv + paths_placebo.csv + paths_execution.csv,B,0.829,0.829,11,matched
+Appendix B,dev / monthly / course / original,Sharpe median,ratio,table_followup.csv + paths_placebo.csv + paths_execution.csv,median,0.89,0.890,11,matched
+Appendix B,dev / monthly / course / original,Sharpe q05,ratio,table_followup.csv + paths_placebo.csv + paths_execution.csv,q05,0.7909,0.791,11,matched
+Appendix B,dev / monthly / course / original,Sharpe q95,ratio,table_followup.csv + paths_placebo.csv + paths_execution.csv,q95,1.009,1.009,11,matched
+Appendix B,dev / monthly / course / original,Sharpe at_least_B,paths,table_followup.csv + paths_placebo.csv + paths_execution.csv,count(x >= B),419,419,11,numerator verified through printed rate
+Appendix B,dev / monthly / course / original,Sharpe rate_pct,%,table_followup.csv + paths_placebo.csv + paths_execution.csv,100 * 419 / 500,83.8,83.8,11,matched
+Appendix B,dev / monthly / course / original,Calmar B,ratio,table_followup.csv + paths_placebo.csv + paths_execution.csv,B,0.616,0.616,11,matched
+Appendix B,dev / monthly / course / original,Calmar median,ratio,table_followup.csv + paths_placebo.csv + paths_execution.csv,median,0.708,0.708,11,matched
+Appendix B,dev / monthly / course / original,Calmar q05,ratio,table_followup.csv + paths_placebo.csv + paths_execution.csv,q05,0.57195,0.572,11,matched
+Appendix B,dev / monthly / course / original,Calmar q95,ratio,table_followup.csv + paths_placebo.csv + paths_execution.csv,q95,0.86215,0.862,11,matched
+Appendix B,dev / monthly / course / original,Calmar at_least_B,paths,table_followup.csv + paths_placebo.csv + paths_execution.csv,count(x >= B),436,436,11,numerator verified through printed rate
+Appendix B,dev / monthly / course / original,Calmar rate_pct,%,table_followup.csv + paths_placebo.csv + paths_execution.csv,100 * 436 / 500,87.2,87.2,11,matched
+Appendix B,dev / monthly / course / original,annual_turnover B,NAV/yr,table_followup.csv + paths_placebo.csv + paths_execution.csv,B,12.746180725573284,12.75,11,matched
+Appendix B,dev / monthly / course / original,annual_turnover median,NAV/yr,table_followup.csv + paths_placebo.csv + paths_execution.csv,median,14.640127787591899,14.64,11,matched
+Appendix B,dev / monthly / course / original,annual_turnover q05,NAV/yr,table_followup.csv + paths_placebo.csv + paths_execution.csv,q05,14.10503893044532005,14.11,11,matched
+Appendix B,dev / monthly / course / original,annual_turnover q95,NAV/yr,table_followup.csv + paths_placebo.csv + paths_execution.csv,q95,15.1692471103343407,15.17,11,matched
+Appendix B,dev / monthly / course / original,annual_turnover at_least_B,paths,table_followup.csv + paths_placebo.csv + paths_execution.csv,count(x >= B),500,500,11,numerator verified through printed rate
+Appendix B,dev / monthly / course / original,annual_turnover rate_pct,%,table_followup.csv + paths_placebo.csv + paths_execution.csv,100 * 500 / 500,100,100.0,11,matched
+Appendix B,dev / monthly / course / original,Jaccard B,fraction,table_followup.csv + paths_placebo.csv + paths_execution.csv,B,0.8714446916404228,0.8714,11,matched
+Appendix B,dev / monthly / course / original,Jaccard median,fraction,table_followup.csv + paths_placebo.csv + paths_execution.csv,median,0.76832983450528515,0.7683,11,matched
+Appendix B,dev / monthly / course / original,Jaccard q05,fraction,table_followup.csv + paths_placebo.csv + paths_execution.csv,q05,0.76599934547609661,0.7660,11,matched
+Appendix B,dev / monthly / course / original,Jaccard q95,fraction,table_followup.csv + paths_placebo.csv + paths_execution.csv,q95,0.770612050307205605,0.7706,11,matched
+Appendix B,dev / monthly / course / original,Jaccard at_least_B,paths,table_followup.csv + paths_placebo.csv + paths_execution.csv,count(x >= B),0,0,11,numerator verified through printed rate
+Appendix B,dev / monthly / course / original,Jaccard rate_pct,%,table_followup.csv + paths_placebo.csv + paths_execution.csv,100 * 0 / 500,0,0.0,11,matched
+Appendix B,val / monthly / course / original,CAGR B,%,table_followup.csv + paths_placebo.csv + paths_execution.csv,B,1.77,1.77,11,matched
+Appendix B,val / monthly / course / original,CAGR median,%,table_followup.csv + paths_placebo.csv + paths_execution.csv,median,0.62,0.62,11,matched
+Appendix B,val / monthly / course / original,CAGR q05,%,table_followup.csv + paths_placebo.csv + paths_execution.csv,q05,-3.032,-3.03,11,matched
+Appendix B,val / monthly / course / original,CAGR q95,%,table_followup.csv + paths_placebo.csv + paths_execution.csv,q95,4.615,4.62,11,matched
+Appendix B,val / monthly / course / original,CAGR at_least_B,paths,table_followup.csv + paths_placebo.csv + paths_execution.csv,count(x >= B),158,158,11,numerator verified through printed rate
+Appendix B,val / monthly / course / original,CAGR rate_pct,%,table_followup.csv + paths_placebo.csv + paths_execution.csv,100 * 158 / 500,31.6,31.6,11,matched
+Appendix B,val / monthly / course / original,MDD_improvement B,pp,table_followup.csv + paths_placebo.csv + paths_execution.csv,B,8.42,8.42,11,matched
+Appendix B,val / monthly / course / original,MDD_improvement median,pp,table_followup.csv + paths_placebo.csv + paths_execution.csv,median,4.72,4.72,11,matched
+Appendix B,val / monthly / course / original,MDD_improvement q05,pp,table_followup.csv + paths_placebo.csv + paths_execution.csv,q05,0.8995,0.90,11,matched
+Appendix B,val / monthly / course / original,MDD_improvement q95,pp,table_followup.csv + paths_placebo.csv + paths_execution.csv,q95,8.192,8.19,11,matched
+Appendix B,val / monthly / course / original,MDD_improvement at_least_B,paths,table_followup.csv + paths_placebo.csv + paths_execution.csv,count(x >= B),20,20,11,numerator verified through printed rate
+Appendix B,val / monthly / course / original,MDD_improvement rate_pct,%,table_followup.csv + paths_placebo.csv + paths_execution.csv,100 * 20 / 500,4,4.0,11,matched
+Appendix B,val / monthly / course / original,Sharpe B,ratio,table_followup.csv + paths_placebo.csv + paths_execution.csv,B,0.203,0.203,11,matched
+Appendix B,val / monthly / course / original,Sharpe median,ratio,table_followup.csv + paths_placebo.csv + paths_execution.csv,median,0.164,0.164,11,matched
+Appendix B,val / monthly / course / original,Sharpe q05,ratio,table_followup.csv + paths_placebo.csv + paths_execution.csv,q05,0.03395,0.034,11,matched
+Appendix B,val / monthly / course / original,Sharpe q95,ratio,table_followup.csv + paths_placebo.csv + paths_execution.csv,q95,0.3011,0.301,11,matched
+Appendix B,val / monthly / course / original,Sharpe at_least_B,paths,table_followup.csv + paths_placebo.csv + paths_execution.csv,count(x >= B),162,162,11,numerator verified through printed rate
+Appendix B,val / monthly / course / original,Sharpe rate_pct,%,table_followup.csv + paths_placebo.csv + paths_execution.csv,100 * 162 / 500,32.4,32.4,11,matched
+Appendix B,val / monthly / course / original,Calmar B,ratio,table_followup.csv + paths_placebo.csv + paths_execution.csv,B,0.052,0.052,11,matched
+Appendix B,val / monthly / course / original,Calmar median,ratio,table_followup.csv + paths_placebo.csv + paths_execution.csv,median,0.016,0.016,11,matched
+Appendix B,val / monthly / course / original,Calmar q05,ratio,table_followup.csv + paths_placebo.csv + paths_execution.csv,q05,-0.076,-0.076,11,matched
+Appendix B,val / monthly / course / original,Calmar q95,ratio,table_followup.csv + paths_placebo.csv + paths_execution.csv,q95,0.12815,0.128,11,matched
+Appendix B,val / monthly / course / original,Calmar at_least_B,paths,table_followup.csv + paths_placebo.csv + paths_execution.csv,count(x >= B),149,149,11,numerator verified through printed rate
+Appendix B,val / monthly / course / original,Calmar rate_pct,%,table_followup.csv + paths_placebo.csv + paths_execution.csv,100 * 149 / 500,29.8,29.8,11,matched
+Appendix B,val / monthly / course / original,annual_turnover B,NAV/yr,table_followup.csv + paths_placebo.csv + paths_execution.csv,B,11.502613330098566,11.50,11,matched
+Appendix B,val / monthly / course / original,annual_turnover median,NAV/yr,table_followup.csv + paths_placebo.csv + paths_execution.csv,median,12.7956317167609095,12.80,11,matched
+Appendix B,val / monthly / course / original,annual_turnover q05,NAV/yr,table_followup.csv + paths_placebo.csv + paths_execution.csv,q05,12.1477147444954547,12.15,11,matched
+Appendix B,val / monthly / course / original,annual_turnover q95,NAV/yr,table_followup.csv + paths_placebo.csv + paths_execution.csv,q95,14.0662514350581547,14.07,11,matched
+Appendix B,val / monthly / course / original,annual_turnover at_least_B,paths,table_followup.csv + paths_placebo.csv + paths_execution.csv,count(x >= B),500,500,11,numerator verified through printed rate
+Appendix B,val / monthly / course / original,annual_turnover rate_pct,%,table_followup.csv + paths_placebo.csv + paths_execution.csv,100 * 500 / 500,100,100.0,11,matched
+Appendix B,val / monthly / course / original,Jaccard B,fraction,table_followup.csv + paths_placebo.csv + paths_execution.csv,B,0.8720716415999562,0.8721,11,matched
+Appendix B,val / monthly / course / original,Jaccard median,fraction,table_followup.csv + paths_placebo.csv + paths_execution.csv,median,0.7171074335449776,0.7171,11,matched
+Appendix B,val / monthly / course / original,Jaccard q05,fraction,table_followup.csv + paths_placebo.csv + paths_execution.csv,q05,0.71210072729841971,0.7121,11,matched
+Appendix B,val / monthly / course / original,Jaccard q95,fraction,table_followup.csv + paths_placebo.csv + paths_execution.csv,q95,0.721741246800592165,0.7217,11,matched
+Appendix B,val / monthly / course / original,Jaccard at_least_B,paths,table_followup.csv + paths_placebo.csv + paths_execution.csv,count(x >= B),0,0,11,numerator verified through printed rate
+Appendix B,val / monthly / course / original,Jaccard rate_pct,%,table_followup.csv + paths_placebo.csv + paths_execution.csv,100 * 0 / 500,0,0.0,11,matched
+Table 20 / Fig. 7,val / fixed / course / WBD,CAGR B,%,paths_disck.csv,B,0.42,0.42,8,matched
+Table 20,val / fixed / course / WBD,CAGR median,%,paths_disck.csv,median,0.795,0.80,8,matched
+Table 20,val / fixed / course / WBD,CAGR q05,%,paths_disck.csv,q05,-3.1715,-3.17,8,matched
+Table 20,val / fixed / course / WBD,CAGR q95,%,paths_disck.csv,q95,5.4525,5.45,8,matched
+Table 20 / README,val / fixed / course / WBD,CAGR at_least_B,paths,paths_disck.csv,count(x >= B),288,288,8,matched
+Abstract / Table 20 / README,val / fixed / course / WBD,CAGR rate_pct,%,paths_disck.csv,100 * 288 / 500,57.6,57.6,"1, 8",matched
+Table 20 / Fig. 7,val / fixed / course / WBD,MDD_improvement B,pp,paths_disck.csv,B,7.24,7.24,8,matched
+Table 20,val / fixed / course / WBD,MDD_improvement median,pp,paths_disck.csv,median,4.185,4.19,8,matched
+Table 20,val / fixed / course / WBD,MDD_improvement q05,pp,paths_disck.csv,q05,1.033,1.03,8,matched
+Table 20,val / fixed / course / WBD,MDD_improvement q95,pp,paths_disck.csv,q95,7.8945,7.89,8,matched
+Table 20 / README,val / fixed / course / WBD,MDD_improvement at_least_B,paths,paths_disck.csv,count(x >= B),43,43,8,matched
+Abstract / Table 20 / README,val / fixed / course / WBD,MDD_improvement rate_pct,%,paths_disck.csv,100 * 43 / 500,8.6,8.6,"1, 8",matched

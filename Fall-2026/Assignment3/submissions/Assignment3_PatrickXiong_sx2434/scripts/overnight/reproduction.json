@@ -1,0 +1,78 @@
+{
+  "passed": true,
+  "course_commit": "dc0f29e5360769aa944fa0f48cecc37512e40bbc",
+  "workspace_sha256": "901ddd7683eb2f6d50207e07e8efcedcd175c1593a648681308beee058cbd0a8",
+  "drops_sha256": "748d80cb9a378769b24b91a23121f63be1ababe96519b7b97c8fff86fef9983f",
+  "baseline": {
+    "dev": {
+      "A": {
+        "CAGR": 26.71,
+        "MDD": 32.99,
+        "Sharpe": 0.98,
+        "Calmar": 0.81,
+        "annual_turnover": 10.48122095421961,
+        "trades": 1092,
+        "sessions": 1259,
+        "weeks": 261,
+        "max_abs_nav_error_usd": 0.0,
+        "elapsed_sec": 2.98612
+      },
+      "B": {
+        "CAGR": 21.25,
+        "MDD": 34.46,
+        "Sharpe": 0.829,
+        "Calmar": 0.616,
+        "annual_turnover": 12.746180725573284,
+        "trades": 1270,
+        "sessions": 1259,
+        "weeks": 261,
+        "max_abs_nav_error_usd": 0.0,
+        "elapsed_sec": 370.62048
+      }
+    },
+    "val": {
+      "A": {
+        "CAGR": -3.2,
+        "MDD": 42.52,
+        "Sharpe": 0.028,
+        "Calmar": -0.075,
+        "annual_turnover": 9.711689311743008,
+        "trades": 303,
+        "sessions": 501,
+        "weeks": 104,
+        "max_abs_nav_error_usd": 0.0,
+        "elapsed_sec": 1.02056
+      },
+      "B": {
+        "CAGR": 1.77,
+        "MDD": 34.1,
+        "Sharpe": 0.203,
+        "Calmar": 0.052,
+        "annual_turnover": 11.502613330098566,
+        "trades": 393,
+        "sessions": 501,
+        "weeks": 104,
+        "max_abs_nav_error_usd": 0.0,
+        "elapsed_sec": 205.53309
+      }
+    }
+  },
+  "input_maxima": {
+    "data/macro/BAA10Y.parquet.date": "2023-12-29",
+    "data/macro/BAMLH0A0HYM2.parquet.date": "2023-12-29",
+    "data/macro/DGS10.parquet.date": "2023-12-29",
+    "data/macro/T10Y2Y.parquet.date": "2023-12-29",
+    "data/prices/daily_adjusted.parquet.date": "2023-12-29",
+    "data/prices/market_series.parquet.date": "2023-12-29",
+    "data/selection/monthly_scores.parquet.month": "2023-12-01",
+    "data/selection/monthly_scores.parquet.cutoff": "2023-11-30",
+    "student_data/history_monthly.parquet.date": "2023-12-29",
+    "fundamental_data.datadate": "2023-09-30",
+    "fundamental_data.accepted_date": "2023-12-14",
+    "fundamental_data.filing_date": "2023-12-14",
+    "universe_membership.snapshot_date": "2023-12-18",
+    "symbol_changes.change_date": "2023-12-29",
+    "fundamental_data.last_label_quarter": "2023-03-31"
+  },
+  "ledger_sha256": "5a89f84c31e0998822f98745f8ef5a37deca2343899025ceb7d484a61a80552c"
+}
