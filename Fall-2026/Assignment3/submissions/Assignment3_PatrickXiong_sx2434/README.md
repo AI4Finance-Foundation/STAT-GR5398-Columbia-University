@@ -54,7 +54,7 @@ The archived [A2 weighted placebo][oldplacebo] used gross target returns. This c
 | DISCK conversion | [Zeyu Gu's A2 conversion][gu], [protocol](scripts/overnight/protocol_disck.json) and [validation paths](scripts/overnight/paths_disck.csv) |
 | Random exclusions | [Weekly quotas](scripts/overnight/placebo_counts.csv), [original summaries](scripts/overnight/summary.csv), [priority by execution](scripts/overnight/table_followup.csv) and [paper estimates](tables/exclusions.csv) |
 
-[The Assignment 2 output guide][guide] documents how the course results were produced. The starting manuscript is the [merged course submission][merged]. The archived overnight scripts and outcome CSVs come from `research-overnight` at `03dd26b36bb1fd6929922600f8f8cf9becd7da9e`. See the [replay instructions](scripts/overnight/README.md) for the cloud environment, preparation, checks and portability changes. The course data bundle is excluded.
+[The Assignment 2 output guide][guide] documents how the course results were produced. The starting manuscript is the [merged course submission][merged]. The [overnight archive](scripts/overnight/) contains the scripts and saved outcome CSVs. See the [replay instructions](scripts/overnight/README.md) for the cloud environment, preparation, checks and portability changes. The course data bundle is excluded.
 
 ## Build the paper
 

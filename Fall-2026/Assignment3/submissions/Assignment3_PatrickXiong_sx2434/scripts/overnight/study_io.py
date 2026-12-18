@@ -57,7 +57,7 @@ def sha(path):
 
 
 def verify_archive():
-    """Check the distributed copy in place of the private branch's Git history."""
+    """Verify the distributed scripts and inputs against archive.sha256."""
     for line in (HERE / "archive.sha256").read_text().splitlines():
         digest, filename = line.split("  ", 1)
         require(sha(HERE / filename) == digest, f"Changed archive file: {filename}")

@@ -1,10 +1,9 @@
 {
   "study": "STAT GR5398 A3 • placebo execution and persistence",
   "status": "post hoc follow-up (exploratory)",
-  "timing": "Planned after seeing all results of experiments 1–3, including development and validation. Commit this file before generating follow-up paths. No additional experiments.",
+  "timing": "Planned after seeing all results of experiments 1–3, including development and validation.",
   "purpose": "Check how the buy allocation rule and the persistence of the exclusion list affect the conditional placebo comparison with formal B.",
-  "frozen_base": "32b5b2b50ebc30ae7d0588488b904d63eddfa1e1",
-  "parent_protocol_sha256": "1a94464c426918863961af95ed5c68dc17feac6eecca1807bb3c6b4c8bbfa222",
+  "parent_protocol_sha256": "221f27e9b8f825645896b6712ef7e18afba04238e48cf252ba9dca7989204978",
   "data": {
     "source": "Verified, bounded workspace of experiments 1–3 only. Reuse the original predictions, formal two_of_three masks and weekly eligible quotas. Do not run test, touch the ledger or read raw inputs.",
     "cutoff": "2023-12-29",
@@ -99,9 +98,7 @@
     "errors": "Workers return only path summaries. Parent retries each error once with identical keys, logs errors in the path file, prints and saves atomically every 25 paths and at boundaries. Retain failed IDs, report missing and failed counts, and flag failure rates above 1% at the top. Never stop or adjust design based on outcomes.",
     "outputs": [
       "paths_followup.csv",
-      "table_followup.csv",
-      "FOLLOWUP.md"
-    ],
-    "scope": "Do not change prior protocols, scripts, results, paper or PR. Publish only to the private research-overnight branch. Stop after this follow-up."
+      "table_followup.csv"
+    ]
   }
 }

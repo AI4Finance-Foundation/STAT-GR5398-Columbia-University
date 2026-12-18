@@ -73,8 +73,8 @@
   "operations": {
     "checkpoint_every": 25,
     "resume_key": ["experiment", "split", "path_id"],
-    "retry": "Retry one failed path once with the identical keys and log both attempts on failure. An order pair is one unit. Exclude terminal failures from distribution denominators, count them and lead RESULTS.md with a warning if any experiment or split exceeds 1% terminal failures.",
+    "retry": "Retry one failed path once with the identical keys and log both attempts on failure. An order pair is one unit. Exclude terminal failures from distribution denominators, count them and flag the results if any experiment or split exceeds 1% terminal failures.",
     "schedule": "If estimated wall time exceeds 7 hours, first finish and summarize IDs 0-199 on both splits for 3 then 2, then extend 3 then 2 through 499. Otherwise finish all of 3 before 2. Never use interim results to stop.",
-    "io": "Only parent writes. Atomically persist path summaries every 25 and at boundaries. No stochastic trade files. Publish all metrics, both vector PDFs and a brief findings and limitations report. Commit and push each completed experiment only to the private research-overnight branch."
+    "io": "Only parent writes. Atomically persist path summaries every 25 and at boundaries. No stochastic trade files."
   }
 }

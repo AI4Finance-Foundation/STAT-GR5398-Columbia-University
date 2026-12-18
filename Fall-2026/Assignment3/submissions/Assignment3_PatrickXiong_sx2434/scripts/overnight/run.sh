@@ -4,7 +4,7 @@ export PYTHONHASHSEED=0 PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 base="$(cd "$(dirname "$0")" && pwd)"
 python="${A2_PYTHON:-python3}"
-work="${1:?Usage: run.sh WORK prepare|reproduce|execution|placebo|order|report|verify [args...]}"
+work="${1:?Usage: run.sh WORK prepare|reproduce|execution|placebo|order|verify [args...]}"
 stage="${2:?Supply a stage}"
 shift 2
 case "$stage" in
@@ -22,7 +22,7 @@ case "$stage" in
     "$python" "$submission/reproduction/prepare.py" "$src" "$work"
     "$python" "$base/bound.py" "$course" "$work"
     ;;
-  reproduce|report|verify)
+  reproduce|verify)
     exec "$python" -u "$base/$stage.py" "$work" "$@"
     ;;
   execution|placebo|order)

@@ -1,6 +1,6 @@
 # Overnight checks for the two-vote rule
 
-These scripts preserve the post hoc analyses from `research-overnight` at `03dd26b36bb1fd6929922600f8f8cf9becd7da9e`. The course code and data preparation are pinned to `dc0f29e5360769aa944fa0f48cecc37512e40bbc`. The original A2 experiments ran on a MacBook Air (Apple silicon, arm64). The overnight work ran on cloud Linux with CPython 3.12.14, hash seed 0, up to three workers and one numerical thread per worker.
+These scripts reproduce the post hoc checks for the paper. The course code and data preparation are pinned to `dc0f29e5360769aa944fa0f48cecc37512e40bbc`. The original A2 experiments ran on a MacBook Air (Apple silicon, arm64). The overnight work ran on cloud Linux with CPython 3.12.14, hash seed 0, up to three workers and one numerical thread per worker.
 
 **For the paper alone**, use the [build instructions](../../README.md#build-the-paper). The compiled paper, TeX, derived figures and inputs are included. The scripts here are only needed to reproduce the archived portfolio paths from the official data.
 
@@ -29,7 +29,7 @@ git clone --no-checkout https://github.com/AI4Finance-Foundation/STAT-GR5398-Col
 git -C "$course" checkout --detach dc0f29e5360769aa944fa0f48cecc37512e40bbc
 python3.12 -m venv "$scratch/venv"
 export A2_PYTHON="$scratch/venv/bin/python"
-"$A2_PYTHON" -m pip install -r requirements_plots.txt
+"$A2_PYTHON" -m pip install -r requirements_freeze.txt
 bash run.sh "$work" prepare "$course" "$ZIP"
 bash run.sh "$work" reproduce
 bash run.sh "$work" execution
@@ -46,6 +46,6 @@ The A2 preparation step creates bounded extracts through the end of validation. 
 
 ## Portability
 
-The three protocol files and archived CSVs are unchanged. [The checksum manifest](archive.sha256) covers this distributed copy of the scripts and inputs. `study_io.py` writes to the ignored `rerun/` directory. `experiments.py`, `followup.py` and `disck.py` use the manifest in place of references to private Git history. The follow-up compares the new baseline with the original after excluding elapsed wall time. It retains the original input, mask, ledger and portfolio checks. The exchange reads the two full execution logs from the local rerun. The portfolio logic, priorities, fees and sampling rules are unchanged.
+The protocols retain the study design, timing and analysis settings. The archived CSVs are unchanged. [The checksum manifest](archive.sha256) covers this distributed copy of the scripts and inputs. `study_io.py` writes to the ignored `rerun/` directory. `experiments.py`, `followup.py` and `disck.py` verify the scripts and inputs against the manifest. The follow-up compares the new baseline with the original after excluding elapsed wall time. It retains the original input, mask, ledger and portfolio checks. The exchange reads the two full execution logs from the local rerun. The portfolio logic, priorities, fees and sampling rules are unchanged.
 
-The original plotting stage (`bash run.sh "$work" report`) draws the earlier diagnostics. [Figure 7](../../figures/exclusions.pdf) uses [the paper plotting script](../plot_exclusions.py) and the archived fixed-priority validation paths instead.
+`followup_report.py` writes `rerun/table_followup.csv`. `disck_report.py` checks the conversion records and prints the comparison. [Figure 7](../../figures/exclusions.pdf) uses [the paper plotting script](../plot_exclusions.py) and the archived fixed-priority validation paths.

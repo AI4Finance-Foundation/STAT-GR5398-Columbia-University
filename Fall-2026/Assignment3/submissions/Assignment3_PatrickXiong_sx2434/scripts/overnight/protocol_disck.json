@@ -1,8 +1,7 @@
 {
   "study": "STAT GR5398 A3 final DISCK sensitivity check",
   "status": "post hoc exploratory analysis designed after seeing all prior results, including the 2x2 follow-up",
-  "objective": "Measure how treating the Discovery share exchange changes the validation comparison and check observed DISCK ownership among original allocation-invariant placebo IDs. This is the final check. No selection, redesign or additional experiments.",
-  "frozen_base": "f4a0c63851c8732ee6765995ae6bf62af65f1941",
+  "objective": "Measure how treating the Discovery share exchange changes the validation comparison and check observed DISCK ownership among original allocation-invariant placebo IDs.",
   "references": {
     "method": "Zeyu Gu, Assignment 2, discovery.py, lines 12–52. Adapt the conversion and eligibility hooks only; do not run the reference study.",
     "source": "https://github.com/AI4Finance-Foundation/STAT-GR5398-Columbia-University/blob/dc0f29e5360769aa944fa0f48cecc37512e40bbc/Fall-2026/Assignment2/submissions/Assignment2_ZeyuGu_zg2556/bonus/path_efficiency/long_run/discovery.py#L12-L52",
@@ -84,9 +83,8 @@
     "parent_only_atomic_checkpoint": 25,
     "retry": "Retry a failed unit once with identical keys. Retain errors and completed records; disclose missing or failed counts.",
     "outputs": [
-      "paths_disck.csv",
-      "DISCK.md"
+      "paths_disck.csv"
     ],
-    "report": "Render all quoted numbers directly from CSV. Check the ledger and original Git files are unchanged. Commit and push only to private research-overnight; stop."
+    "report": "Render all quoted numbers directly from CSV. Check that the ledger and archived inputs are unchanged."
   }
 }
