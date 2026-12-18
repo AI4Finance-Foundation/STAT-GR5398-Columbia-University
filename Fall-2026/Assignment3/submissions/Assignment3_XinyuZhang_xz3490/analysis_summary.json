@@ -1,0 +1,139 @@
+{
+  "valuation": {
+    "dev_example": {
+      "mean": -0.12873107420524724,
+      "se": 0.0660929904292268,
+      "t": -1.9477265799176402,
+      "months": 57,
+      "valued": 900,
+      "candidate_slots": 1200,
+      "coverage_pct": 75.0,
+      "range_n": 900,
+      "range_pct": 35.0,
+      "relative_width_pct": 70.25644263856894
+    },
+    "dev_combined": {
+      "mean": -0.09004294607728326,
+      "se": 0.061462394639242225,
+      "t": -1.4650087521938668,
+      "months": 55,
+      "valued": 811,
+      "candidate_slots": 1200,
+      "coverage_pct": 67.58333333333333,
+      "range_n": 811,
+      "range_pct": 55.11713933415536,
+      "relative_width_pct": 119.82831423129822
+    },
+    "val_example": {
+      "mean": -0.06700683754669823,
+      "se": 0.06771886193757674,
+      "t": -0.9894855824432658,
+      "months": 24,
+      "valued": 398,
+      "candidate_slots": 480,
+      "coverage_pct": 82.91666666666667,
+      "range_n": 398,
+      "range_pct": 39.19597989949749,
+      "relative_width_pct": 76.3578178981273
+    },
+    "val_combined": {
+      "mean": -0.04838760740463527,
+      "se": 0.07374168264975338,
+      "t": -0.6561771533538108,
+      "months": 24,
+      "valued": 336,
+      "candidate_slots": 480,
+      "coverage_pct": 70.0,
+      "range_n": 336,
+      "range_pct": 70.23809523809523,
+      "relative_width_pct": 144.26734631569263
+    },
+    "test_example": {
+      "mean": 0.07727691555090938,
+      "se": 0.05794900629090376,
+      "t": 1.3335330577193956,
+      "months": 32,
+      "valued": 551,
+      "candidate_slots": 680,
+      "coverage_pct": 81.02941176470588,
+      "range_n": 364,
+      "range_pct": 35.43956043956044,
+      "relative_width_pct": 68.9727609152781
+    },
+    "test_combined": {
+      "mean": 0.06641559791472718,
+      "se": 0.05365255330799836,
+      "t": 1.2378832659363135,
+      "months": 32,
+      "valued": 559,
+      "candidate_slots": 680,
+      "coverage_pct": 82.20588235294117,
+      "range_n": 375,
+      "range_pct": 56.266666666666666,
+      "relative_width_pct": 98.8912492468981
+    }
+  },
+  "paired_ranges": {
+    "dev": {
+      "n": 747,
+      "combined_coverage_pct": 56.62650602409639,
+      "combined_width_pct": 120.01769081887407,
+      "example_coverage_pct": 35.7429718875502,
+      "example_width_pct": 69.8873220936589
+    },
+    "val": {
+      "n": 293,
+      "combined_coverage_pct": 70.98976109215018,
+      "combined_width_pct": 143.8394564391193,
+      "example_coverage_pct": 41.63822525597269,
+      "example_width_pct": 74.37245944642657
+    },
+    "test": {
+      "n": 345,
+      "combined_coverage_pct": 59.42028985507246,
+      "combined_width_pct": 101.98119930810645,
+      "example_coverage_pct": 35.65217391304348,
+      "example_width_pct": 68.16846531479328
+    }
+  },
+  "methods": [
+    {
+      "method": "DCF",
+      "coverage": 62.666666666666664,
+      "ic": -0.1383003278046797,
+      "n": 752
+    },
+    {
+      "method": "EV/EBITDA",
+      "coverage": 49.916666666666664,
+      "ic": -0.08283494990327243,
+      "n": 599
+    },
+    {
+      "method": "Peer P/E",
+      "coverage": 62.0,
+      "ic": -0.09271902082343961,
+      "n": 744
+    },
+    {
+      "method": "Combined",
+      "coverage": 67.58333333333333,
+      "ic": -0.09004294607728326,
+      "n": 811
+    }
+  ],
+  "ideal_envelope_pct": {
+    "dev": 234.81207725491106,
+    "val": 3.390979999999977,
+    "test": 192.30951856480004
+  },
+  "new_backtests": 0,
+  "historical_test_log_entries": 3,
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "pandas": "2.2.3",
+    "numpy": "2.3.5",
+    "matplotlib": "3.10.8"
+  }
+}
