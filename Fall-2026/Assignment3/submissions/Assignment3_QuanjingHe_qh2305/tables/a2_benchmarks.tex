@@ -1,0 +1,22 @@
+\begin{table}[!t]
+\centering
+\small
+\caption{Standalone development and validation benchmarks.}
+\label{tab:a2_benchmarks}
+\begin{tabular}{llrrr}
+\toprule
+Period & Strategy & CAGR (\%) & Sharpe & MDD (\%) \\
+\midrule
+Dev & Full & 26.71 & 0.980 & -32.99 \\
+Dev & SMA200 & 17.17 & 0.820 & -39.17 \\
+Dev & Engine & 17.93 & 0.934 & -20.90 \\
+Dev & E5 & 21.71 & 0.981 & -23.07 \\
+Val & Full & -2.99 & 0.035 & -42.52 \\
+Val & SMA200 & 3.26 & 0.253 & -35.66 \\
+Val & Engine & 1.89 & 0.194 & -27.70 \\
+Val & E5 & 2.50 & 0.223 & -36.66 \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\parbox{\linewidth}{\footnotesize Standalone validation Full differs from fixed-seed A. Engine is a course benchmark; no locked-test Engine or SMA200 results are available.}
+\end{table}

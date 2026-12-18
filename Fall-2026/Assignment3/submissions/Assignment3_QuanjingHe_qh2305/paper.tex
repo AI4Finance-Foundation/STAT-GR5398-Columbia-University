@@ -1,0 +1,45 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb,amsfonts,algorithmic,graphicx,booktabs,cite,hyperref,xcolor}
+\usepackage{placeins}
+\begin{document}
+\title{Recovery-Aware Market Timing for Quantitative Equity Portfolios: Empirical Evidence and Complementary Machine Learning Analysis}
+\author{\IEEEauthorblockN{Quanjing He (qh2305)}\IEEEauthorblockA{Department of Statistics, Columbia University\\New York, NY, USA\\Email: qh2305@columbia.edu}}
+\maketitle
+\begin{abstract}
+Dynamic market exposure management is important for quantitative equity portfolios seeking to balance long-term growth and downside risk. However, delayed trend signals, missed market recoveries, and transaction costs make effective market timing difficult. In this paper, we propose a novel scheme that adjusts portfolio exposure using multi-horizon trend signals and an early recovery mechanism. By combining moving-average indicators with short-term price recovery signals, the scheme increases exposure during potential recoveries without requiring a separately trained timing model. First, we formulate a modular portfolio system with point-in-time information constraints and derive the feasible exposure and capital allocation properties of the proposed scheme. Secondly, we evaluate the timing strategy across development, validation, and locked test periods, obtaining an annualized return of 44.45\% and a Sharpe ratio of 1.348 on the locked test, compared with 42.84\% and 1.301 for the selection-only baseline. Thirdly, we conduct an independent study of ensemble-based stock selection, achieving a full-period annualized return of 19.79\% while examining data availability, transaction costs, and filing-date sensitivity.
+\end{abstract}
+\begin{IEEEkeywords}
+Quantitative Finance, Market Timing, Dynamic Exposure, Trend Following, Ensemble Learning, Point-in-Time Evaluation.
+\end{IEEEkeywords}
+\section{Introduction}
+Quantitative equity portfolio performance depends on both stock selection and market exposure. Exposure management is used in systematic equity funds and tactical asset allocation. However, three challenges complicate its implementation: long-horizon trend indicators may respond slowly to changing market conditions, conservative exposure rules may miss early market recoveries, and frequent portfolio adjustments may increase transaction costs \cite{novy2016}.
+
+Conventional trend-following approaches adjust market exposure according to historical price movements, often using moving averages to distinguish favorable and unfavorable market conditions \cite{faber2007,moskowitz2012}. Although such rules are transparent and computationally efficient, a single long-horizon indicator may delay re-entry following a market decline. Rebound-related risks in momentum strategies provide additional motivation \cite{daniel2016}. Machine learning approaches provide another direction by extracting predictive information from financial characteristics and historical observations, but their effectiveness depends on data availability, model stability, and appropriate evaluation protocols \cite{gu2020,bailey2017}. Stock selection, however, does not determine aggregate market exposure.
+
+The timing rule separates persistent market trends from potential short-term recoveries. Long- and medium-horizon moving averages provide information about the prevailing market trend, while shorter-horizon price movements indicate whether market conditions may be improving. Combining these signals allows portfolio exposure to increase in discrete steps rather than relying exclusively on a binary investment decision. A modular target-weight interface connects the price-based timing rule to the existing selection and execution modules.
+
+In this paper, we propose a novel recovery-aware market timing scheme that dynamically adjusts the equity exposure of a quantitative portfolio using multi-horizon trend and early recovery signals. The rule requires no additional model training. First, we establish a mathematical formulation of the modular portfolio system and analyze the feasibility, incremental exposure, and computational properties of the timing mechanism. Secondly, we evaluate the proposed E5 strategy through chronological experiments, baseline comparisons, and parameter sensitivity analysis, with a locked test showing improvements in annualized return, Sharpe ratio, and maximum drawdown relative to the selection-only baseline. Thirdly, we present an independent investigation of the S9 ensemble stock selection strategy, including portfolio performance, point-in-time data auditing, and filing-date sensitivity analysis.
+
+The remainder of this paper is organized as follows. Section~\ref{sec:related} reviews related work. Section~\ref{sec:model} introduces the system model and problem formulation. Section~\ref{sec:solution} details the proposed solution. Section~\ref{sec:analysis} presents the theoretical performance analysis. Section~\ref{sec:eval} reports the experimental evaluations, and Section~\ref{sec:conclusion} concludes the paper.
+\section{Related Work}\label{sec:related}
+Existing research relevant to this study falls into three categories: market timing and trend following, machine learning for equity selection, and portfolio evaluation under trading frictions and backtest uncertainty.
+
+\subsection{Trend Following and Market Timing}
+Trend-following methods use historical price information to adjust investment positions. Faber \cite{faber2007} examines moving-average rules for tactical asset allocation, while Moskowitz et al. \cite{moskowitz2012} document time-series momentum across futures markets. Daniel and Moskowitz \cite{daniel2016} identify rebound-related risks in momentum strategies. These studies motivate E5's bounded exposure schedule and explicit recovery increment.
+
+\subsection{Machine Learning for Equity Selection}
+Machine learning methods estimate nonlinear relationships between predictors and asset returns. Gu et al. \cite{gu2020} compare predictive models in empirical asset pricing and highlight the usefulness of tree-based methods. Random forests \cite{breiman2001} aggregate randomized trees, while XGBoost \cite{chen2016} and LightGBM \cite{ke2017} provide efficient implementations of gradient-boosted trees. S9 combines these three learners in a sector-trained ranking framework and evaluates portfolio returns under eligibility and execution constraints.
+
+\subsection{Portfolio Evaluation and Backtest Reliability}
+FinRL-X \cite{yang2026finrlx} motivates a modular target-weight interface that separates strategy decisions from execution. Our focus is the exposure rule within this interface, rather than a new trading infrastructure. Bailey et al. \cite{bailey2017} study the risk of selecting overfit investment strategies, and Novy-Marx and Velikov \cite{novy2016} examine how trading costs affect anomaly profitability. These findings motivate chronological evaluation, turnover reporting, and the separate data-availability audit for S9.
+
+\input{section_model.tex}
+\input{section_solution.tex}
+\input{section_analysis.tex}
+\input{section_evaluation.tex}
+\FloatBarrier
+\input{section_conclusion.tex}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\input{section_appendix.tex}
+\end{document}

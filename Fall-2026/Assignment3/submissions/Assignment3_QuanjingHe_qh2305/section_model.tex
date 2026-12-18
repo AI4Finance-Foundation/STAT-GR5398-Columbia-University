@@ -1,0 +1,47 @@
+\section{System Model and Problem Formulation}\label{sec:model}
+\subsection{Notations}
+Let $t$ denote a trading session and $\mathcal T$ the set of weekly decision sessions. All E5 decisions are made using information available by the close of $t$ and executed at the next trading open. Table~\ref{tab:notation} summarizes the principal notation. Vectors are column vectors, $\mathbf 1$ is a vector of ones, $\|\cdot\|_1$ is the absolute-sum norm, and $\mathbb E$ and $\operatorname{Var}$ denote expectation and variance.
+\begin{table}[t]
+\centering\small
+\caption{Principal notation.}\label{tab:notation}
+\begin{tabular}{ll}\toprule
+Symbol & Definition \\\midrule
+$\mathcal F_t$ & Information available by session close \\
+$\mathcal U_t,N_t$ & Eligible universe and its size \\
+$P_t,M_{k,t}$ & SPY close and $k$-observation mean \\
+$L,e_t$ & Lookback length and exposure \\
+$\mathbf q_t,\mathbf w_t^\star$ & Stock allocation and target weights \\
+$V_j,r_j$ & Portfolio NAV and realized return \\
+$\mathbf x_{i,u},y_{i,u}$ & Features and forward-return label \\
+$\hat y_{i,u},K_t$ & Ensemble score and selected count \\
+\bottomrule\end{tabular}
+\end{table}
+\subsection{System Model}
+Following the modular design principle of FinRL-X \cite{yang2026finrlx}, we distinguish target weights from execution. The course-provided DataView defines the information interface, represented by the filtration $(\mathcal F_t)$. Let $\mathcal U_t$ be the eligible stock universe, with $N_t=|\mathcal U_t|$. The course selection and valuation modules supply a normalized long-only stock allocation $\mathbf q_t\in\mathbb R^{N_t}$, with $\mathbf q_t\geq0$ and $\mathbf 1^\top\mathbf q_t=1$ when the selected set is nonempty. The proposed timing module supplies a scalar $e_t$. With the course equity budget $\alpha=0.95$, the target including cash is
+\begin{equation}
+\mathbf w_t^\star=\begin{bmatrix}\alpha e_t\mathbf q_t\\1-\alpha e_t\end{bmatrix}.
+\label{eq:target}
+\end{equation}
+The execution engine rebalances at the first trading open of each week using the preceding close's information, whole shares, and no leverage or short selling. Target weights need not equal executed weights because of integer quantities, price movements, and trading costs. A2 uses the reported six-basis-point trading cost; the precise charging convention is not assumed here. S9 is evaluated independently using adjusted open-to-next-open returns and a cost of $0.001$ times absolute turnover.
+\subsection{Stochastic and Learning Models}
+For a vector of subsequent asset returns $\mathbf r_{t+1}$, write $\mathbf r_{t+1}=\boldsymbol\mu_t+\boldsymbol\epsilon_{t+1}$, where $\boldsymbol\mu_t=\mathbb E[\mathbf r_{t+1}\mid\mathcal F_t]$ and $\mathbb E[\boldsymbol\epsilon_{t+1}\mid\mathcal F_t]=0$, assuming integrability. This decomposition does not impose a parametric return distribution. E5 uses a deterministic function of the last $L=200$ available SPY closing observations, with moving averages $M_{k,t}$ for $k\in\{20,50,200\}$. No timing model is fitted.
+
+For S9, let $u$ index fiscal quarters, $\mathbf x_{i,u}\in\mathbb R^d$ be fundamental features and $y_{i,u}$ the supplied next-quarter return label. Feature availability is the later of quarter end and recorded report date; label availability is the next observation's recorded trading date. For each sector and prediction quarter, the decision date is the day after quarter end. Training uses earlier quarters preceding a four-quarter validation window, retaining only rows whose feature and label availability dates strictly precede the decision date. Each learner is fitted to the training labels; the three predictions are averaged:
+\begin{equation}
+\hat y_{i,u}=\tfrac13\sum_{m\in\{\mathrm{RF,XGB,LGBM}\}} f_{m,s(i),u}(\mathbf x_{i,u}).
+\label{eq:ensemble}
+\end{equation}
+Scores enter the eligible universe only after the recorded availability and execution-date restrictions. The recorded dates are imperfect, as discussed in the empirical audit. The learning study is not an input to the evaluated E5 portfolio.
+\subsection{Problem Formulation}
+For positive NAV $V_j$ at successive evaluation observations, define $r_j=V_j/V_{j-1}-1$. With $A$ observations per year and a zero reference rate, representative utility and risk measures are
+\begin{align}
+\mathrm{CAGR}&=(V_n/V_0)^{A/n}-1,\\
+\mathrm{SR}&=\sqrt A\,\bar r/s_r,\\
+\mathrm{MDD}&=\min_{0\le j\le n}\left(\frac{V_j}{\max_{0\le k\le j}V_k}-1\right).
+\end{align}
+These are standard observation-based definitions; empirical tables retain the original backtests' annualization conventions. We use net Sharpe as a conceptual design objective and report drawdown and turnover separately. Writing $\Pi$ for the admissible policy class, the conceptual objective is $\max_{\pi\in\Pi}\operatorname{SR}(r^{\mathrm{net}}(\pi))$, which E5 does not solve numerically. Admissible policies satisfy
+\begin{align}
+e_t&\in[0.10,1],\quad e_t\text{ is }\mathcal F_t\text{-measurable},\\
+\mathbf w_t^\star&\geq0,\quad \mathbf 1^\top\mathbf w_t^\star=1.
+\end{align}
+The implemented E5 rule has a tighter attainable exposure range, derived in Section~\ref{sec:analysis}. Trading costs enter realized net returns rather than a separately imposed turnover cap. S9 ranks eligible stocks using the empirical 75th-percentile score threshold, retaining all scores at or above it (so ties can change $K_t$). At weekly rebalances, selected stocks receive target weight $1/K_t$ when $K_t>0$. This is a ranking rule, not a fitted mean-variance optimizer.

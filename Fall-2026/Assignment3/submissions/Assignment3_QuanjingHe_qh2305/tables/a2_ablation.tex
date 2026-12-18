@@ -1,0 +1,20 @@
+\begin{table*}[!t]
+\centering
+\small
+\caption{Fixed-seed A/C portfolio comparison.}
+\label{tab:a2_ablation}
+\begin{tabular}{llrrrrrrr}
+\toprule
+Period & Strategy & CAGR (\%) & Sharpe & MDD (\%) & Vol. (\%) & Calmar & Trades & Turnover/yr \\
+\midrule
+Dev & Selection-only & 26.71 & 0.980 & -32.99 & 28.26 & 0.810 & 1092 & 10.48 \\
+Dev & E5 & 21.71 & 0.981 & -23.07 & 22.66 & 0.941 & 1264 & 11.25 \\
+Val & Selection-only & -3.20 & 0.028 & -42.52 & 28.44 & -0.075 & 303 & 9.71 \\
+Val & E5 & 2.50 & 0.223 & -36.66 & 24.60 & 0.068 & 377 & 10.62 \\
+Test & Selection-only & 42.84 & 1.301 & -30.53 & 31.14 & 1.403 & 704 & 12.88 \\
+Test & E5 & 44.45 & 1.348 & -27.08 & 30.80 & 1.641 & 727 & 13.07 \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\parbox{\linewidth}{\footnotesize A/B and C/D match on reported metrics; valuation is unchanged. Turnover uses the source convention.}
+\end{table*}

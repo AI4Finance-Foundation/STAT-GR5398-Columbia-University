@@ -1,0 +1,36 @@
+\section{Performance Analysis}\label{sec:analysis}
+\subsection{Exposure Boundedness and Portfolio Feasibility}
+For a complete lookback, let $I_{k,t}=\mathbb 1\{P_t>M_{k,t}\}$. The recovery condition implies $R_t=1\Rightarrow I_{200,t}=0$. If $R_t=0$, the untruncated exposure belongs to $\{0.4,0.7,1\}$; otherwise it belongs to $\{0.55,0.85\}$. All these values lie within the clipping interval, so clipping does not change them. The fallback exposure of one also belongs to this set. Consequently,
+\begin{equation}
+e_t\in\{0.4,0.55,0.7,0.85,1\}.
+\end{equation}
+For a nonempty selected universe with normalized nonnegative allocation, (\ref{eq:target}) gives nonnegative weights summing to one. In particular,
+\begin{align}
+0.38&\leq \alpha e_t\leq0.95,\\
+0.05&\leq1-\alpha e_t\leq0.62.
+\end{align}
+Figure~\ref{fig:allocation} illustrates these target allocations. These bounds concern intended weights, not realized holdings after execution or price changes.
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{figures/fig02_target_allocation.pdf}
+\caption{Feasible exposure states and corresponding target capital allocations.}\label{fig:allocation}
+\end{figure}
+\subsection{Incremental Recovery Analysis}
+On a complete lookback, E5 differs from the E2 trend rule by $e_t-b_t=0.15R_t$. The corresponding incremental target equity weight is $0.1425R_t$. Consider a stylized holding interval with identical normalized stock allocations, no execution rounding or costs, and no intermediate trades. Let $r_q$ and $r_c$ denote the subsequent stock-basket and cash returns. Then
+\begin{equation}
+r_{\mathrm{E5}}-r_{\mathrm{E2}}=0.1425R_t(r_q-r_c).
+\end{equation}
+Since $R_t$ is known at decision time, the conditional expected difference is $0.1425R_t\mathbb E[r_q-r_c\mid\mathcal F_t]$. The increment helps only when the signal is active and the stock basket outperforms cash. False recoveries and additional trading costs can offset gains.
+\subsection{Point-in-Time Consistency}
+Assuming the DataView supplies only observations available by the decision close, the moving averages, comparisons, recovery indicator and clipping are measurable functions of $\mathcal F_t$-measurable inputs. The fallback depends only on the available observation count and is likewise measurable. If the course stock allocation is also measurable, the target vector in (\ref{eq:target}) is measurable. Execution at the subsequent open separates the decision from its execution price. This proof is conditional on the information supplied by DataView and the allocation module.
+\subsection{Computational Complexity}
+Computing the three moving averages directly from a window of $L$ observations takes $O(L)$ time and $O(L)$ input storage; the remaining comparisons and clipping take constant time. With fixed $L=200$, the timing computation is independent of the number of eligible stocks. Scaling the stock allocation requires $O(N_t)$ operations. These bounds exclude data retrieval, course selection, and execution. For S9, computing a percentile by full sorting would take $O(N_t\log N_t)$ time; model training and prediction costs depend on the learners and sample sizes. No measured runtime comparison is claimed.
+\subsection{Ensemble Error Variance}
+For the independent S9 study, let $\boldsymbol\varepsilon$ collect the three prediction errors relative to the same target and let $\Sigma$ be their covariance matrix, assuming finite second moments. With $\mathbf a=\mathbf 1/3$, the ensemble error is $\mathbf a^\top\boldsymbol\varepsilon$, and
+\begin{equation}
+\operatorname{Var}(\mathbf a^\top\boldsymbol\varepsilon)=\mathbf a^\top\Sigma\mathbf a.
+\end{equation}
+Under equal marginal variance $\sigma^2>0$ and common pairwise correlation $\rho$, this reduces to
+\begin{equation}
+\frac{\operatorname{Var}(\mathbf a^\top\boldsymbol\varepsilon)}{\sigma^2}=\frac{1+2\rho}{3},\quad -\tfrac12\leq\rho\leq1.
+\end{equation}
+The correlation bounds follow from positive semidefiniteness of the three-dimensional equicorrelation matrix. Lower correlation can reduce error variance under these assumptions. Mean squared error additionally includes the squared mean error, and portfolio performance depends on ranking and execution. The covariance assumptions are illustrative, not estimated from S9; no constituent-model ablation establishes an empirical ensemble advantage.

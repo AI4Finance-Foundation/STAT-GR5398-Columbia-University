@@ -1,0 +1,60 @@
+\section{Proposed Solution}\label{sec:solution}
+\subsection{Overview}
+E5 separates the timing decision from stock selection and execution. As shown in Fig.~\ref{fig:e5arch}, the timing module receives historical SPY closing prices through DataView and returns a scalar exposure. The course-provided selection and valuation modules determine the stock allocation, while the execution engine translates target weights into trades.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig01_e5_architecture.pdf}
+\caption{E5 timing architecture and its interface with the course-provided portfolio system.}\label{fig:e5arch}
+\end{figure}
+\subsection{Multi-Horizon Trend Exposure}
+For a complete window of 200 nonmissing closing observations, let $P_t$ denote the latest close and $P_{t-j}$ the close $j$ observations earlier. Define
+\begin{equation}
+M_{k,t}=\frac{1}{k}\sum_{j=0}^{k-1}P_{t-j},\quad k\in\{20,50,200\}.
+\end{equation}
+The medium- and long-horizon trend indicators are $Z_{k,t}=\mathbb{1}\{P_t>M_{k,t}\}$ for $k\in\{50,200\}$. The base exposure, corresponding to E2, is
+\begin{equation}
+b_t=0.4+0.3Z_{50,t}+0.3Z_{200,t}.
+\end{equation}
+Base exposure is 0.4 when neither indicator is positive, 0.7 when one is positive, and 1 when both are positive.
+\subsection{Early Recovery Adjustment}
+A long-horizon moving average may remain above the current price during the early stages of a rebound. To allow limited re-entry before the long-horizon trend turns positive, E5 defines
+\begin{equation}
+\begin{split}
+R_t=\mathbb{1}\{&P_t<M_{200,t},\ P_t>M_{20,t},\\
+ &P_t>P_{t-20}\}.
+\end{split}
+\end{equation}
+The three conditions require a price below the long-horizon average, a price above the short-horizon average, and a positive 20-observation price change. The final exposure is
+\begin{equation}
+e_t=\min\{1,\max\{0.10,b_t+0.15R_t\}\}.
+\label{eq:e5}
+\end{equation}
+The recovery increment is fixed at 0.15 in the final strategy. Development-period sensitivity is reported in Section~\ref{sec:eval}. All comparisons are strict, including the condition below the 200-observation average. Fig.~\ref{fig:e5algo} presents pseudocode matching the submitted timing function.
+\begin{figure}[t]
+\centering
+\begin{minipage}{0.97\columnwidth}
+\small\textbf{Algorithm 1: E5 exposure rule}
+\begin{algorithmic}[1]
+\STATE Retrieve up to 200 SPY closes; drop missing values.
+\IF{fewer than 200 observations remain}
+\RETURN $1.0$
+\ENDIF
+\STATE Compute $P_t,M_{20,t},M_{50,t},M_{200,t}$.
+\STATE $b\gets0.4+0.3Z_{50,t}+0.3Z_{200,t}$
+\IF{$P_t<M_{200,t}$ and $P_t>M_{20,t}$ and $P_t>P_{t-20}$}
+\STATE $b\gets b+0.15$
+\ENDIF
+\RETURN $\min(1,\max(0.10,b))$
+\end{algorithmic}
+\end{minipage}
+\caption{Pseudocode of the submitted E5 timing function.}\label{fig:e5algo}
+\end{figure}
+The fallback preserves full exposure when the required history is unavailable; it is not a defensive missing-data rule.
+\subsection{Portfolio Construction and Execution}
+At each weekly decision, the course allocation $\mathbf q_t$ is scaled by $0.95e_t$, with the residual assigned to cash. Orders are executed at the first trading open of the week using information available by the preceding session close. Actual weights drift with prices between rebalances. The timing function neither retrains the selection model nor changes the valuation module.
+\subsection{Complementary Ensemble Stock Selection}
+S9 independently fits random forest, XGBoost, and LightGBM models by sector using historical fundamental features and the availability restrictions described in Section~\ref{sec:model}. The three predicted returns are averaged with equal weights as in (\ref{eq:ensemble}). For the eligible scored universe, let $a_t$ be the empirical 75th percentile of scores. The selected set is
+\begin{equation}
+\mathcal S_t=\{i\in\mathcal U_t:\hat y_{i,t}\geq a_t\}.
+\end{equation}
+The threshold is computed across eligible stocks rather than separately within each sector. Ties can increase the selected fraction beyond one quarter. At weekly rebalances, the selected stocks receive equal target weights; positions drift between rebalances and ineligible holdings are removed according to the original backtest rules. The S9 experiment applies its own transaction-cost convention and adjusted open-to-next-open returns.

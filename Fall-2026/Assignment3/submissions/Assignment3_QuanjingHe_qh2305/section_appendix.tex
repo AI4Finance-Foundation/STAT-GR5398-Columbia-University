@@ -1,0 +1,35 @@
+\appendices
+\section{Supplementary E5 Diagnostics}
+Figures~\ref{fig:app_sensitivity} and~\ref{fig:app_crisis} summarize the development-only recovery sensitivity and retrospective crisis comparisons. These are not additional locked-test experiments.
+\begin{figure}[!ht]\centering
+\includegraphics[width=\columnwidth]{figures/fig05_sensitivity_dev.pdf}
+\caption{Development-period recovery increment sensitivity, including E2 (zero increment); no locked-test tuning.}\label{fig:app_sensitivity}
+\end{figure}
+\begin{figure}[!ht]\centering
+\includegraphics[width=\columnwidth]{figures/figA_crisis_dev.pdf}
+\caption{Archived development-period crisis diagnostics for E2 and E5; retrospective selected-stock portfolio comparisons.}\label{fig:app_crisis}
+\end{figure}
+\section{Supplementary S9 Diagnostics}
+Figure~\ref{fig:app_s9} describes the independent selection pipeline. Figure~\ref{fig:app_var} illustrates the theoretical equal-variance model, not measured prediction correlations. Figure~\ref{fig:app_importance} reports an illustrative sector-level permutation analysis, not a global feature ranking. Figure~\ref{fig:app_evolution} summarizes progressive strategy variants rather than controlled single-factor ablations. Figure~\ref{fig:app_filing} reports the portfolio-level sensitivity to filing-date exceptions without retraining.
+\begin{figure}[!ht]\centering
+\includegraphics[width=\columnwidth]{figures/figA1_s9_architecture.pdf}
+\caption{Independent S9 selection pipeline.}\label{fig:app_s9}
+\end{figure}
+\begin{figure}[!ht]\centering
+\includegraphics[width=\columnwidth]{figures/figA2_ensemble_variance.pdf}
+\caption{Theoretical ensemble error variance under equal variance and equicorrelation.}\label{fig:app_var}
+\end{figure}
+\begin{figure}[!ht]\centering
+\includegraphics[width=\columnwidth]{figures/figA3_feature_importance.pdf}
+\caption{Illustrative sector 45 permutation importance, September 2024.}\label{fig:app_importance}
+\end{figure}
+\begin{figure}[!ht]\centering
+\includegraphics[width=\columnwidth]{figures/figA6_strategy_evolution.pdf}
+\caption{Progressive S1--S9 strategy comparisons.}\label{fig:app_evolution}
+\end{figure}
+\begin{figure}[!ht]\centering
+\includegraphics[width=\columnwidth]{figures/figA7_filing_sensitivity.pdf}
+\caption{Portfolio-level filing-date sensitivity after excluding 30 flagged records, without model retraining.}\label{fig:app_filing}
+\end{figure}
+\section{Reproducibility Notes}
+The E5 implementation is archived in \texttt{student\_timing.py}; the chronological ablation tables, parameter sensitivity table, lock metadata, and test-run log are retained in the Assignment 2 output archive. The formal test uses the frozen E5 rule and \texttt{PYTHONHASHSEED=0}. The S9 evaluation, costs, and audit records are retained in the Assignment 1 archives. The paper reports these existing experiments without rerunning the locked test. Independent clean-environment replication remains outstanding.
