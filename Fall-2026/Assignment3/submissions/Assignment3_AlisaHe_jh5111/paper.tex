@@ -1,0 +1,524 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\dblfloatpagefraction}{0.8}
+
+\begin{document}
+
+% ==============================================================================
+% 0. TITLE
+% ==============================================================================
+\title{An Evaluation of a Point-in-Time Valuation Filter with a Rate Gate on a Growth-Tech Stock Universe}
+
+\author{
+  \IEEEauthorblockN{Alisa He (jh5111)}
+  \IEEEauthorblockA{
+    Department of Statistics, Columbia University\\
+    New York, NY, USA\\
+    Email: jh5111@columbia.edu
+  }
+}
+
+\maketitle
+\thispagestyle{plain}
+\pagestyle{plain}
+
+% ==============================================================================
+% 1. ABSTRACT (EXACTLY 7 SENTENCES)
+% ==============================================================================
+\begin{abstract}
+% Sentence 1: Background -> target scenario (why our issue is important).
+The machine learning selector chooses the top 10 stocks every week based only on the predicted returns and does not consider whether the price is already higher than the fair value; in growth and tech stocks, the risk of stocks with higher valuations is expected to be bigger, especially when rates are increasing.
+% Sentence 2: Two or three challenges that make the issue difficult.
+The challenges include disagreements between valuation methods, a short history in the development period, and the difficulty of proving the method effective when only at most 2 stocks are dropped per week.
+% Sentence 3 (FIXED OPENING): "In this paper, we propose a novel scheme that does..."
+In this paper, we propose a novel point-in-time valuation filtering scheme that uses a rate gate on the 10-year Treasury yield to decide which of the top 10 stocks of a growth and tech stock portfolio to drop.
+% Sentence 4 (Optional): Basic idea — with new tool / exploiting new property, we achieve this goal.
+By leveraging the change in the 10-year Treasury yield, we are able to veto the most overvalued stocks only when the rate rises.
+% Sentences 5-7 (FIXED WORDS): "First, ... Secondly, ... Thirdly, ..."
+First, we designed a point-in-time valuation filter with a rate gate that is placed after the machine-learning-based selector and before the portfolio, which rebalances every week.
+Secondly, all the follow-up experiments were run only on the development and validation sets, without touching the test set.
+Thirdly, we found that the filter acts to reduce beta as a risk control, instead of finding mispricing.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Valuation, Rate Gate, Beta, Quantitative Finance, Point-in-Time Evaluation
+\end{IEEEkeywords}
+
+% ==============================================================================
+% 2. INTRODUCTION (5 PARAGRAPHS)
+% ==============================================================================
+\section{Introduction}
+
+% P1: Central sentence: Background to target scenario/issue
+%   1) We are targeting an important scenario: show that it is important.
+%   2) The target issue has promising applications (give 2-3 examples).
+%   3) There are 2-3 challenges that make the target issue difficult.
+The machine learning model currently selects stocks only by looking at the predicted returns, ignoring the risk of the chosen stocks being priced above their fair value. By adding a risk check filter, the risk of holding overvalued stocks, especially among growth and tech tickers, may be reduced. For instance, a quant fund may add a risk overlay after the ML model selects the stocks. Another example is robo-advisor or ETF portfolios, which could also use a simple rule to exclude overvalued stocks. The challenges include disagreements between valuation methods, a short history in the development period, and the difficulty of proving the method effective when only at most 2 stocks are dropped per week.
+
+% P2: Existing works have limitations or are not satisfactory
+%   1) One approach fails in one way.
+%   2) Another approach fails in another way.
+%   3) Conclusion: why it is important to have a solution with 1-2 advantages for practical applications.
+Existing works currently include using valuation for stock picking, such as Fama and French~\cite{fama1992cross}, who rank the whole market's stocks by B/M, and Frankel and Lee~\cite{frankel1998accounting}, who use V/P to predict returns over the following years. These works have shown the effectiveness of using valuation for stock selection. However, both are market-wide studies with annual or longer horizons, and they are not evaluated in machine learning pipelines that rebalance every week.
+In another line of work, Gu, Kelly and Xiu~\cite{gu2020empirical} use machine learning models that only predict returns from stock characteristics, without a valuation layer that compares the price with a fair value.
+By adding a filter layer after the model selection layer that could reduce the downside deviation, the portfolio may achieve better risk metrics and performance in stock portfolio trading.
+
+% P3: Basic IDEA
+%   With a new tool / exploiting a new property, we are able to solve it.
+%   Explain why it is possible and why it is sound.
+We built a rate gate using the 10-year Treasury yield as the trigger: the most overvalued stocks are dropped only if the yield is higher than it was 6 months ago. Growth stocks have a long implied equity duration~\cite{dechow2004implied}; by analogy with bonds, we expect them to be hurt the most when rates are increasing. The filter removes a maximum of $K = 2$ stocks, and the dropped stocks are backfilled with the next-ranked stocks, so the total number of stocks remains the same.
+
+% P4: Summary of work
+%   1) FIXED OPENING: "In this paper, we propose a novel ... scheme that ..."
+%   2) One sentence pointing out the advantages of the proposed scheme.
+%   3-5) FIXED WORDS: "First, ... Secondly, ... Thirdly, ..."
+In this paper, we propose a novel point-in-time valuation filtering scheme that uses a rate gate on the 10-year Treasury yield to decide which of the top 10 stocks of the growth\_tech portfolio to drop. The filter reduces the downside deviation compared with 200 random drops of the same number of stocks among the 10, and it adds only about 0.3 seconds to each rebalance.
+First, we designed a point-in-time valuation filter with a rate gate that is placed after the machine-learning-based selector and before the portfolio, which rebalances every week (Section~\ref{sec:solution}).
+Secondly, all the follow-up experiments were run only on the development and validation sets, without touching the test set (Section~\ref{sec:eval}-A).
+Thirdly, we found that the filter acts to reduce beta as a risk control, instead of finding mispricing (Sections~\ref{sec:analysis} and~\ref{sec:eval}).
+
+% P5: Paper organization
+The remainder of this paper is organized as follows.
+Section~\ref{sec:related} reviews related work.
+Section~\ref{sec:model} introduces the system model and problem formulation.
+Section~\ref{sec:solution} details our proposed solution.
+Section~\ref{sec:analysis} presents the performance analysis.
+Section~\ref{sec:eval} reports experimental evaluations, and Section~\ref{sec:conclusion} concludes the paper.
+
+% ==============================================================================
+% 3. RELATED WORKS (May be merged into Introduction for NeurIPS-style venues)
+% ==============================================================================
+\section{Related Works}
+\label{sec:related}
+
+% P1: Existing works can be classified into two or three categories/approaches.
+The existing works can be divided into two categories: valuation-based stock selection, and machine learning stock selection and trading systems.
+
+% P2: Approach One is not good: summary of basic idea + 2-3 examples + why it is not enough.
+Fama and French~\cite{fama1992cross} show that a valuation ratio, B/M, explains the differences in average returns across stocks, which serves as the basis for the idea of using valuation for stock selection. In their experiment, they rank the whole market's stocks by B/M and compare each group's average return. We apply a similar idea, but only within the top 10 stocks that the machine learning model chose, to decide which (at most) 2 stocks to drop.
+
+Frankel and Lee~\cite{frankel1998accounting} further suggest that fair value can be compared with price for return prediction. They argue that the ratio of a model-based fair value to the price, $V/P$, predicts future returns. Their idea inspired us to set $m_{i,t} = V_{i,t}/P_{i,t} - 1$ for valuation. Instead of using analyst forecasts and a residual income model to calculate $V$ for returns over the following years, we use DCF and two multiples (EV/EBITDA and peer P/E) to decide which stocks to drop for the next week.
+
+Another valuation work is by Bartram and Grinblatt~\cite{bartram2018agnostic}, who use point-in-time accounting data to estimate fair value, calculate mispricing every month, and predict the next month's return. According to their work, the returns come mainly from the overvalued stocks.
+These works mainly focus on market-wide research, and their horizons are at least a month, if not a year. These valuation methods are not used with machine learning models that rebalance over a shorter time span, and they do not test whether a weekly veto works by avoiding mispricing or by lowering beta.
+
+% P3: Approach Two is not good: summary of basic idea + 2-3 examples + why it is not enough.
+For the second category, Gu, Kelly and Xiu~\cite{gu2020empirical} build machine learning models to predict returns based on stock features. They find that trees and neural networks with lagged features perform best. However, this research focuses mainly on returns, without comparing the price with the fair value to avoid overvaluation. We are inspired by the modular structure of FinRL-X~\cite{yang2026finrlx}, which uses target weights to separate the strategy from the execution. However, FinRL-X does not include a valuation module, and no statistical significance tests are carried out.
+
+% ==============================================================================
+% 4. SYSTEM MODEL AND PROBLEM FORMULATION
+% ==============================================================================
+\section{System Model and Problem Formulation}
+\label{sec:model}
+
+\subsection{Notations}
+% Define vectors, matrices, tensors; system/universe size; norms, probability, transpose, etc.
+\begin{table}[!h]
+\centering
+\caption{Notations and their meanings used in this paper.}
+\label{tab:notation}
+\small
+\begin{tabular}{@{}lp{0.72\columnwidth}@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$t$ & Weekly rebalance date, which is the first trading day of the week \\
+$\mathcal{F}_t$ & The point-in-time information set, containing all data available up to the close of the session before $t$; nothing in the future is leaked \\
+$U_t$ & The growth\_tech pool of stocks \\
+$s_{i,t}$ & The selector score of stock $i$, used for ranking (retrained every month) \\
+$N=10$ & The number of stocks in the portfolio \\
+$L=15$ & The number of top-ranked stocks that are valued (the 10 held plus 5 backfill candidates) \\
+$K=2$ & The maximum number of stocks dropped from the portfolio per week \\
+$V_{i,t}$ & Fair value of stock $i$ \\
+$P_{i,t}$ & Price of stock $i$ at $t$ \\
+$m_{i,t}$ & $V_{i,t}/P_{i,t}-1$, mispricing; $m_{i,t}<0$ means the price is above fair value \\
+$y_t$ & 10-year Treasury yield (DGS10) \\
+$g_t$ & The switch for interest rates; $g_t=1$ if $y_t$ is above its level 182 days earlier, and 0 otherwise \\
+$w_t$ & The target portfolio weight vector at $t$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{System Model}
+% Model 1: Objects, entities, interfaces, mechanisms, policies, protocols (e.g., point-in-time DataView, rebalancing protocol).
+The system is made of four modules:
+\begin{itemize}
+  \item \textbf{DataView}: provides only point-in-time data (prices, fundamentals and macro series). A guard in the code prevents every module from accessing future data.
+  \item \textbf{Selection}: 6 base models (Random Forest, ExtraTrees, HistGBM, Ridge regression, XGBoost and LightGBM) are trained, and the top three, ranked by validation MSE, are chosen for stacking. The best model, single or stacked, is then selected by validation MSE. The model is retrained on the last trading day of each month and used for the following month.
+  \item \textbf{Valuation}: takes as input the 10 top-ranked stocks and the next 5 candidate stocks, and outputs the mispricing score $m_{i,t}$ for each.
+  \item \textbf{Portfolio}: takes in the target weights $w_t$ and places the orders at the next open.
+\end{itemize}
+
+Each week, the portfolio rebalances on the first trading day, normally a Monday. The portfolio fills orders at the open, and the decision may only use information up to the previous close, including the model's training cutoff and universe membership.
+
+The universe for selection is the growth\_tech bucket of the S\&P 500 and Nasdaq-100 constituents. Ranked by $s_{i,t}$, the portfolio chooses to hold the top 10 stocks. The weights $w_{i,t}$ are proportional to the scores, and each stock's weight is clamped between 5\% and 15\%. The cash buffer is set at 5\%; therefore, the target weights are multiplied by 0.95.
+
+The execution forbids the portfolio to hold fractional shares; only whole shares are purchased. The transaction cost is calculated as commission 1~bp + slippage 5~bp = 6~bp of the traded notional. A trade is skipped only if its traded value is below \$1,000 and its weight change is below 3\%. A position bought fewer than 5 sessions ago is not partially trimmed, but full exits are allowed. The initial capital is set to \$100,000.
+
+The filter is applied between the top-10 stock selection and the weight calculation. The dropped stocks are backfilled by the stocks ranked from 11 to 15; thus, the portfolio always holds 10 stocks.
+
+\subsection{Signal and Stochastic Process Model}
+% Model 2: Random processes, structure (low-rank, sparse, factor), training processes, dimension reduction, performance metrics.
+\subsubsection{Selection Signal $s_{i,t}$}
+The selection signal's features include each quarter's fundamentals, which are 26 ratios under a few categories, plus 7 momentum/change features:
+\begin{itemize}
+  \item Valuation: P/E, P/S, P/B, PEG, EV multiple
+  \item Profitability: EPS, ROE, gross margin, operating margin
+  \item Cash flow, leverage, liquidity, efficiency, coverage, dividend, solvency and per-share ratios
+  \item Momentum/change features: 1-quarter return, 4-quarter return, return acceleration, and the changes in EPS, ROE, gross margin and operating margin
+\end{itemize}
+Each financial report is used with a 2-month reporting lag to avoid look-ahead bias. For instance, the report for the quarter ending March 31 is only available to the model on June 1. The model retrains on the last trading day before each month, and every rebalance within that month uses the same set of scores. The stocks are ranked by $s_{i,t}$, and the top 10 for the portfolio are then picked from the rankings.
+
+\subsubsection{Valuation Signal $V_{i,t}$}
+There are three valuation methods for the valuation signal:
+\begin{itemize}
+  \item DCF (from FinRobot's engine):
+  \begin{itemize}
+    \item Discount rate (WACC): the cost of equity is $y_t + \beta_i \cdot \mathrm{ERP}$, where the ERP is set at 5\%, and the cost of debt is $y_t + 2\%$.
+    \item $\beta_i$: the slope of stock $i$'s weekly returns on SPY's weekly returns within 5 years. When there are fewer than 52 weekly returns, $\beta_i = 1$.
+    \item Growth path: the base growth is kept for 5 years, and then it linearly decreases to the terminal growth of 2.5\% by the 10th year. The base growth is clipped to $[-10\%, 40\%]$.
+    \item The base growth utilizes the longest data available: 16 quarters and above utilize the 3-year revenue CAGR, 8 to 15 quarters utilize the TTM YoY growth, and 5 to 7 quarters use the most recent quarter's YoY growth.
+    \item If the tax rate is absent, a default of 21\% is set.
+  \end{itemize}
+  \item EV/EBITDA band: this stock's daily EV/EBITDA over the past 5 years (1,260 sessions in total) is used. The median multiple, times the current TTM EBITDA minus net debt, gives the fair value, and the P10 to P90 interval gives the band. At least 8 quarters of data and 252 daily observations are needed.
+  \item Peer P/E band: at least 5 peers from the same sector are used, excluding peers whose P/E is above 200. The peers' median P/E times the stock's TTM EPS gives the fair value, and the peers' P10 to P90 interval gives the band.
+\end{itemize}
+The median of the three methods' fair values is chosen as $V_{i,t}$. Only one method is sufficient to produce a result. The difference between the three methods is recorded by the method spread (the highest fair value divided by the lowest).
+
+\subsubsection{Mispricing}
+\begin{itemize}
+  \item $m_{i,t} = V_{i,t}/P_{i,t} - 1$.
+  \item $V_{i,t}$ is computed once a month and then cached; the cached value only uses data available when it was computed.
+  \item $P_{i,t}$: each week, the latest close is used, and thus $m_{i,t}$ changes every week as well.
+\end{itemize}
+
+\subsubsection{Rate Gate}
+\begin{itemize}
+  \item $g_t = \mathbb{1}\left[y_t > y_{t-182\text{d}}\right]$.
+  \item $y_{t-182\text{d}}$: the latest observation on or before $t - 182$ days.
+\end{itemize}
+
+\subsubsection{Metrics}
+Let $r_d$ be the daily return and $E_d$ the equity on day $d$, with $D$ days in total.
+\begin{itemize}
+  \item Sharpe ratio $= \dfrac{252\,\bar r_d}{\sqrt{252}\,\sigma(r_d)}$, with a risk-free rate of 0.
+  \item Max drawdown $= \min_d \left(\dfrac{E_d}{\max_{s\le d} E_s} - 1\right)$.
+  \item Downside deviation $= \sqrt{252 \cdot \tfrac{1}{D}\sum_d \min(r_d, 0)^2}$.
+  \item Turnover per year $=$ total traded notional $/$ average equity $/$ number of years.
+  \item Total return and CAGR.
+\end{itemize}
+
+\subsection{Problem Statement}
+% Formulate as an optimization / control / estimation / inverse problem: objective function + constraints.
+\begin{equation}
+\begin{aligned}
+  \min_{\{D_t\}} \quad & \mathrm{DD}\big(\{D_t\}\big) \\
+  \text{subject to} \quad & \mathrm{SR}\big(\{D_t\}\big) \ge \mathrm{SR}(\varnothing), \\
+  & |D_t| \le K \quad \forall t.
+\end{aligned}
+\end{equation}
+The decision variable is the drop set $D_t$, which is the set of at most $K$ stocks that we drop in the valuation process each week. We write it as a policy $\pi$, so the drop per week becomes $D_t = \pi(\mathcal{F}_t)$.
+
+The objective is to minimize the downside deviation (DD) through the valuation filter, while the Sharpe ratio (SR) stays no lower than that of A, where no stock is dropped ($D_t = \varnothing$). The other constraints include:
+\begin{itemize}
+  \item $D_t$ has to be chosen from the top $N$ stocks.
+  \item Each week, the maximum number of drops is $K$ (in this case, $K = 2$).
+  \item The decision has to be made with the information in $\mathcal{F}_t$ to avoid look-ahead bias.
+  \item The places of the dropped stocks are backfilled by the stocks ranked from $N+1$ to $L$.
+  \item The rest follows the execution rules outlined in Section~\ref{sec:model}-B.
+\end{itemize}
+
+% ==============================================================================
+% 5. SOLUTIONS
+% ==============================================================================
+\section{Proposed Solution}
+\label{sec:solution}
+
+\subsection{Overview}
+% Overall design/framework, justification of soundness, high-level structure of key components/steps.
+The valuation filter is a layer that is added after selection and before the portfolio (Fig.~\ref{fig:arch} and Algorithm~\ref{alg:filter}). It takes in the week's top $L$ stocks, and the output is the candidate list after the drops happen. The filter removes a maximum of $K = 2$ stocks. Stocks with no valuation are kept and are never dropped. The dropped stocks are backfilled with the next-ranked stocks, so the total number of stocks remains the same.
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig0_architecture.pdf}
+\caption{Architecture of the weekly pipeline.}
+\label{fig:arch}
+\end{figure}
+
+\input{alg_filter}
+
+\subsection{Point-in-Time Valuation}
+% Detailed design, equations, and algorithm for Step/Component 1.
+The point-in-time valuation takes three methods: DCF, EV/EBITDA and peer P/E. The median is used to combine the three methods, as the three methods often differ widely, and the median is not easily influenced by an extreme value. One method's value is sufficient to be used, which increases the coverage of the stocks. Each method only uses reports already published at $t$. If the latest filing is older than 270 days for the DCF or 183 days for the two multiples, the valuation of that stock by that method is counted as missing. The fair value is calculated only once per month and cached, while $m_{i,t}$ is recalculated with each week's new price. The width of the P10--P90 interval for EV/EBITDA and peer P/E was calibrated on the development set.
+
+\subsection{Rate Gate and Worst-$k$ Rule}
+% Detailed design, equations, and algorithm for Step/Component 2.
+Among the top $N$ stocks, the filter picks the stocks with $m_{i,t} < 0$, starting from the most overvalued one. A maximum of two stocks is dropped. The drop is only committed when the 10-year Treasury yield is higher than that of 182 days ago. Growth stocks have a long implied equity duration~\cite{dechow2004implied}; by analogy with bonds, we expect them to be hurt the most when rates are increasing.
+
+The rules were selected through the following procedure. Initially, four rules were pre-registered: none, abs, agree and worst\_k. On the validation set, worst\_k was the best rule among the four. Later, another six variants of worst\_k were pre-registered, and only worst\_k\_rates passed the selection on the development set. It was then chosen over worst\_k on the validation set.
+
+% ==============================================================================
+% 6. PERFORMANCE ANALYSIS
+% ==============================================================================
+\section{Performance Analysis}
+\label{sec:analysis}
+
+\subsection{Statistical Validity}
+We utilize the circular block bootstrap method~\cite{politis1992circular} with percentile intervals to test the statistical validity of the proposed method. Each block for the bootstrap is 21 sessions long, and we conduct 5,000 random draws. For B $-$ A, the differences in the Sharpe ratio are:
+\begin{itemize}
+  \item dev: $+0.026$, 95\% CI $[-0.053, 0.109]$;
+  \item val: $+0.120$, 95\% CI $[-0.084, 0.322]$.
+\end{itemize}
+As both confidence intervals include zero, the increase in the Sharpe ratio from the filter is not significant.
+
+We also use the deflated Sharpe ratio (DSR) proposed by Bailey and L\'opez de Prado~\cite{bailey2014deflated}. We count every configuration tested as a trial: 46 on the development set and 17 on the validation set. The DSR of B $-$ A is 0.086 on the development set and 0.343 on the validation set. Both are low, which further confirms the bootstrap conclusion that B is not significantly better than A.
+
+We also compare the valuation filter with 200 random drops of the same number of stocks as B each week. The difference in the Sharpe ratio is not statistically significant, as the p-value is 0.055 on the development set and 0.463 on the validation set. The difference in the downside deviation is significant, as its p-value is 0.005 on the development set and 0.010 on the validation set. However, by dropping the stocks with the highest beta, the same or a lower p-value can be reached.
+
+\subsection{Computational Cost}
+On average, the filter adds about 0.30 seconds to each rebalance on the development set and 0.39 seconds on the validation set. In the weeks that need fresh valuations, mostly the first week of each month, the filter takes about 0.85 seconds on the development set and 1.14 seconds on the validation set. The other weeks use the cached fair values and take only about 3 milliseconds. Among the three valuation methods, the most computationally expensive is peer P/E (about 0.67 seconds per call), as it takes the whole sector's peers into the calculation. At each rebalance, at most 15 stocks are valued, each with three methods. With the monthly cache, the computation required for the fair values is proportional to the number of stocks times the number of months.
+
+% ==============================================================================
+% 7. PERFORMANCE EVALUATIONS
+% ==============================================================================
+\section{Performance Evaluations}
+\label{sec:eval}
+
+\subsection{Experiment Setup}
+% Platform, datasets, point-in-time protocol, dev/val/test split.
+\textbf{Platform.}
+\begin{itemize}
+  \item Hardware: Apple arm64 Mac (macOS).
+  \item Software: Python 3.13.5, scikit-learn, XGBoost, LightGBM and pandas.
+  \item Every run is set with PYTHONHASHSEED$=$0 to ensure repeatability.
+  \item Loading the data takes about 5.4 seconds.
+\end{itemize}
+
+\textbf{Data.}
+\begin{itemize}
+  \item The course data bundle is used, which includes:
+  \begin{itemize}
+    \item Prices: daily adjusted OHLC;
+    \item Fundamentals: quarterly filings;
+    \item Macro: DGS10;
+    \item Monthly selection scores that are precalculated.
+  \end{itemize}
+  \item The universe is defined as the growth\_tech bucket in the constituents of the S\&P 500 and Nasdaq-100.
+  \item For most tickers, the filings start from 2016-06-30; thus, early in the development period, only a short history is available.
+\end{itemize}
+
+\textbf{Evaluation Protocol.}
+\begin{table}[t]
+\centering
+\caption{Dates, usage and number of weekly rebalances for each period.}
+\label{tab:periods}
+\footnotesize
+\begin{tabular}{@{}llrp{0.24\columnwidth}@{}}
+\toprule
+Period & Dates & Rebalances & Utilization \\
+\midrule
+dev & 2017-01-03 -- 2021-12-31 & 261 & Tuning \\
+val & 2022-01-03 -- 2023-12-29 & 104 & Picking the final configuration \\
+test & 2024-01-02 -- 2026-10-09 & 145 & Run only once at the end \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{itemize}
+  \item We tune the setup on the development set, pick the final configuration on the validation set, and run the test set once at the end.
+  \item In the original study, the final configuration was chosen on validation, committed, and run on test once on Nov 25, 2026.
+  \item In the follow-up studies, all the additional experiments (including controls, attribution and IC) were pre-registered before they ran. They only used the development and validation sets. The test set was never rerun.
+\end{itemize}
+
+% P1: Compared Algorithms — general, naive, optimal/ideal, state-of-the-art, and yours.
+\textbf{Baselines and Controls.} As general baselines, A contains selection only with no filter ($D_t = \varnothing$). We also have simple SPY and QQQ buy-and-hold. We used a naive trailing P/E filter as the naive valuation baseline. We also employed oracles that use future prices to set the bounds: O\_match drops the stocks with the lowest realized return over the holding week as the upper bound, and W\_match drops the stocks with the highest return as the lower bound.
+
+For the system, C contains the timing engine that the course provides; D adds the filter to the timing engine.
+
+As matched controls, we drop the same number of stocks as B, use the same rate gate, and choose from the same top 10 stocks. The only difference is which stocks are dropped. We have three ways of determining them:
+\begin{itemize}
+  \item R\_cov: randomized drops with 200 seeds; we report the median.
+  \item V\_cov: drop the ones with the highest volatility.
+  \item H\_cov: drop the ones with the highest beta (computed against SPY over the past 252 sessions).
+\end{itemize}
+
+% P2: Performance Metrics — utility metrics + cost metrics.
+\textbf{Performance Metrics.} Our performance metrics include two types, utility metrics and cost metrics:
+\begin{itemize}
+  \item Utility metrics:
+  \begin{itemize}
+    \item Sharpe ratio: the main risk-adjusted metric;
+    \item Downside deviation;
+    \item Max drawdown;
+    \item Total return and CAGR;
+    \item Rank IC (used to explain results only): the rank correlation between $m_{i,t}$ and the forward return;
+    \item Random-drop percentile (used to explain results only): the percentile of B among the 200 random drops (R\_cov).
+  \end{itemize}
+  \item Cost metrics:
+  \begin{itemize}
+    \item Turnover per year: raised from 10.48 to 12.92 on dev and from 9.71 to 10.41 on val;
+    \item Transaction-cost sensitivity: we increased the cost from 6~bp to 12~bp and 20~bp to evaluate the margin between B and A;
+    \item Runtime: adding the filter costs about 0.30 seconds more per rebalance on dev and 0.39 seconds on val. When the cached values are used, the filter takes only about 3~ms.
+  \end{itemize}
+\end{itemize}
+
+\subsection{Main Empirical Results}
+% Result One: Main comparison against baselines across dev/val/test.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_equity_drawdown.pdf}
+\caption{Net value (top) and drawdown (bottom) of A and B on dev (2017--2021), val (2022--2023) and test (2024--2026, run once in the original study).}
+\label{fig:equity}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig6_baseline_spectrum.pdf}
+\caption{Sharpe ratio, max drawdown and turnover of every baseline and control.}
+\label{fig:baselines}
+\end{figure*}
+
+By looking at the equity and drawdown (Fig.~\ref{fig:equity}), B has a higher return and Sharpe ratio than A in all three periods. The most evident change is in 2022 to 2023, when rates rose: the max drawdown decreased by about 5 percentage points, from $-42.52\%$ to $-37.80\%$. The test period was run only once, before any follow-up experiments were conducted.
+
+Compared with the baselines of simply holding SPY and QQQ (Fig.~\ref{fig:baselines}):
+\begin{itemize}
+  \item On the development set, QQQ has a higher Sharpe ratio (1.225) than B.
+  \item On the validation set, the Sharpe ratios of both QQQ (0.195) and SPY (0.165) are higher than that of B (0.147).
+\end{itemize}
+The naive trailing P/E filter has a lower Sharpe ratio than B on the development set, but a higher one on the validation set. C and D, which include the timing engine, have smaller drawdowns, as they reduce the invested fraction of the portfolio. The turnover of B is higher than that of A, but lower than that of the random drops.
+
+Among the random drops (Fig.~\ref{fig:random}), B's Sharpe ratio lies near the right tail on the development set, with a lower p-value, while on the validation set it lies near the center ($p = 0.463$). The downside deviation of B is significant on both sets, as discussed further in Section~\ref{sec:analysis}.
+
+The matched spectrum (Fig.~\ref{fig:matched}) sets the upper and lower bounds for B: the best and worst outcomes when the same number of stocks is dropped under the same gate. With the oracle upper bound O\_match, the Sharpe ratio is 1.45 on the development set and 1.176 on the validation set. With the oracle lower bound W\_match, the Sharpe ratio is 0.472 on the development set and $-0.856$ on the validation set. The median Sharpe ratio of the random drops is 0.948 on the development set and 0.137 on the validation set. B is close to the random median, but far away from the oracle upper bound. Choosing which stocks to drop could make a large difference in performance, as the gap between the lower and upper bounds is large, but B is shown to be only slightly better than random drops.
+
+\begin{figure}[!h]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig3_matched_spectrum.pdf}
+\caption{Matched spectrum of the Sharpe ratio: B compared with A, the random drops and the best and worst matched drops.}
+\label{fig:matched}
+\end{figure}
+
+
+\subsection{Ablation and Robustness Analysis}
+% Result Two: Ablation (A/B/C/D), regime/crisis/year robustness, sensitivity, and failure analysis.
+When the DCF method utilizes the CAPM beta, its rank IC is significantly negative (Fig.~\ref{fig:ic}a), but when we switch to $\beta = 1$ instead of the CAPM beta, the result becomes statistically insignificant. The stocks with higher betas tend to have higher discount rates. Thus, their calculated fair values tend to be lower, and these stocks are more inclined to be determined as overvalued.
+
+We also used Bartram and Grinblatt's agnostic fair value (BG)~\cite{bartram2018agnostic}, which takes the S\&P 500 and Nasdaq-100 stocks and runs a cross-sectional regression every month of the price on per-share accounting data (EPS, revenue, cash flow, book value, debt, etc.), and uses the fitted price as the fair value; the signal is calculated as fair value $/$ price $- 1$. This method does not include a discount rate, so it has no mechanical link to beta. We also deployed 6 of the 8 GSCORE signals (G6)~\cite{mohanram2005separating}: ROA higher than the sector median, CFO $/$ assets higher than the median, operating cash flow greater than earnings, ROA volatility lower than the median, revenue growth volatility lower than the median, and capex $/$ assets higher than the median; R\&D and advertising intensity are not available in our data. The weekly ICs of both are close to zero (Fig.~\ref{fig:ic}b), below the pass bar fixed at pre-registration, and thus neither moved to the second stage.
+
+\begin{figure}[!h]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig4_signal_ic.pdf}
+\caption{Monthly and weekly rank IC of the valuation signals.}
+\label{fig:ic}
+\end{figure}
+
+By looking at the dropped stocks (Fig.~\ref{fig:beta}), they have a significantly higher beta than the entering stocks, along with a higher volatility. However, the next week's return of the dropped stocks is not significantly different from that of the entering stocks, signifying that the filter dropped stocks with high betas, instead of stocks that would deteriorate the next week.
+
+\begin{figure}[!h]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig5_dropped_beta.pdf}
+\caption{Beta of the dropped vs.\ entering stocks.}
+\label{fig:beta}
+\end{figure}
+
+By changing the selection scores (Fig.~\ref{fig:robust}), the Sharpe ratio of B is higher than that of A in 7 out of the 8 scenarios. Only the unified scores on the validation set show a deterioration rather than an improvement. The maximum drawdown improved in all of the cases, as B has a smaller drawdown than A.
+
+As we change the trading cost from 6~bp to 12~bp and finally to 20~bp, the change in the difference of the Sharpe ratio does not move in one direction, but the difference between B and A remains positive under all trading costs.
+
+Across all trading days, the components of the attribution are small (Fig.~\ref{fig:attribution}). On A's worst days, not holding the dropped stocks made B outperform A by a large margin, showing that stocks with high betas tend to lose more in market-wide declines, which fits the narrative of dropping high-beta stocks.
+
+\begin{figure}[!h]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig8_attribution.pdf}
+\caption{Attribution of B $-$ A's active return to the dropped stocks, the backfilled stocks, the change in weights of the common stocks and the rebalance days, on (a) all trading days and (b) A's worst 10\% of trading days.}
+\label{fig:attribution}
+\end{figure}
+
+As we measure the exposure of B $-$ A (Fig.~\ref{fig:exposure}), when the gate is turned on during the development set, B is less sensitive to market changes than A, i.e., it has a lower beta, and when the yield rises, B performs better than A. The rate mechanism thus holds on the development set. On the validation set, when the gate is turned on, neither exposure is significant, and thus the rate mechanism does not hold on the validation set. The gate is off for only 58 days on the validation set, so the gate-off estimates rest on a small sample.
+
+
+
+% ==============================================================================
+% 8. CONCLUSIONS
+% ==============================================================================
+\section{Conclusions}
+\label{sec:conclusion}
+
+We designed and built a point-in-time valuation filter, which combines the median of three methods with a rate gate and a worst-$k$ rule, and which can be used in a stock selection pipeline. Our module increased the Sharpe ratio from 0.980 to 1.005 on the development set, from 0.028 to 0.147 on the validation set, and from 1.301 to 1.386 on the test set. For the maximum drawdown, the filter decreased it from $-42.52\%$ to $-37.80\%$ on the validation set. The downside deviation is also better than that of 200 random drops of the same number of stocks among the 10 in the portfolio. The module is also fast: the filter adds about 0.3 seconds to each rebalance, and the weeks using the cache take only about 3~ms.
+
+However, there are also downsides to the current design:
+\begin{itemize}
+  \item The improvement in the Sharpe ratio from A to B is not statistically significant, as the bootstrapped confidence interval contains 0.
+  \item The DSR of B $-$ A on the development set is only 0.086, and the random-drop p-value of the Sharpe ratio on the validation set is 0.463.
+  \item Dropping the stocks with the highest beta reaches the same downside deviation p-value as the current method.
+  \item On the development set, the dropped stocks have an average beta of 1.45 and the backfilled stocks 1.19, but the next week's return does not change.
+  \item The rate mechanism holds on the development set but fails on the validation set.
+  \item On the validation set, the naive P/E filter has a higher Sharpe ratio than B.
+\end{itemize}
+All of these point to one conclusion: the filter acts to reduce beta as a risk control, instead of finding mispricing.
+
+The limitations are also apparent:
+\begin{itemize}
+  \item We only tested under one universe, growth\_tech, and only one selector is used.
+  \item The sample is small, as the validation set is only 2 years and 104 rebalances.
+  \item Most financial reports start from 2016, so the history that the development set can utilize is short.
+  \item The rate gate is not verified directly by any prior research; it is only derived from an analogy with bonds.
+  \item EBITDA and earnings can be skewed by intangibles, as Lev and Srivastava show~\cite{lev2022explaining}.
+  \item Market impact is not evaluated.
+\end{itemize}
+
+To improve upon the current model, we propose the following directions for future research:
+\begin{itemize}
+  \item Use beta or duration as the control method, or conduct the experiment in a beta-neutral setting.
+  \item Change the setting of the discount rate, such as setting beta to 1 for all stocks, and run the backtest once more. Currently, only the IC is investigated under this setting, without rerunning the backtest.
+  \item Evaluate the method on another universe or selector.
+  \item Test the method live on the forward period beyond October 2026.
+\end{itemize}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\clearpage
+\onecolumn
+\appendices
+\section{Random-Drop Distributions}
+\label{app:random}
+\begin{figure}[!h]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_random_drops.pdf}
+\caption{Distribution of the metrics over 200 random drops, with A and B marked.}
+\label{fig:random}
+\end{figure}
+
+\section{Robustness}
+\label{app:robust}
+\begin{figure}[!h]
+\centering
+\includegraphics[width=\textwidth]{figures/fig7_robustness.pdf}
+\caption{Robustness of B over A under different scenarios, measured using the Sharpe ratio and max drawdown: (a)--(b) different selection scores, (c) different transaction costs.}
+\label{fig:robust}
+\end{figure}
+
+\clearpage
+\section{Exposure}
+\label{app:exposure}
+\begin{figure}[!h]
+\centering
+\includegraphics[width=0.65\textwidth]{figures/fig9_exposure.pdf}
+\caption{Exposure of B $-$ A's active return to (a) a 1\% move in SPY and (b) a 1~bp change in DGS10, on dev and val with the rate gate on and off.}
+\label{fig:exposure}
+\end{figure}
+
+\end{document}

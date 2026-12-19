@@ -1,0 +1,45 @@
+Two fundamentals-based signals from the literature, registered 2026-12-05 before computing either.
+Stage 1 (this registration): dev IC screen only. Stage 2 (a rule) runs only for a signal that passes.
+
+Why: the valuation's mispricing has no rank information once its CAPM beta channel is removed
+(common_rate_ic_dev.csv), so a drop rule fed by it cannot beat random name choice except by beta
+(rand_control_*, beta_control_*). Both signals below avoid any discount rate, so they have no
+mechanical beta channel.
+
+Signals (one variant each, no tuning):
+  BG  Agnostic fair value (Bartram & Grinblatt 2018, JFE 128(1)). On the first weekly as_of of each
+      month, cross-sectional OLS (with intercept) over all S&P 500 / Nasdaq-100 members on that date
+      with usable filings: price on per-share items, TTM sums for EPS, revenue, operating cash flow,
+      free cash flow, capex, dividends (last 4 contiguous quarters); latest quarter for book value,
+      tangible book value, cash, interest-bearing debt. Each regressor winsorized at the 1st / 99th
+      cross-sectional percentile. fair = fitted price (coefficients and items fixed for the month);
+      signal = fair / price - 1 with that week's price (higher = cheaper). Same filing hygiene as the
+      valuation: known_filings(), latest quarter at most 183 days old, basis_ok() and basis_stable().
+  G6  Growth-firm fundamental score adapted from Mohanram (2005, RAS 10). Six of his eight binary
+      signals, each vs the median of same-gsector members on that date: ROA (TTM net margin x asset
+      turnover) above median; CFO / assets above median; TTM operating cash flow > TTM EPS; variance of
+      quarterly ROA over the last 16 quarters below median; variance of year-on-year quarterly revenue
+      growth over the last 16 quarters below median; capex / assets above median. R&D and advertising
+      intensity are not in the database (disclosed). Score 0-6, higher = stronger. Monthly, as BG.
+
+Panel: every dev rebalance, the 15 top-ranked growth_tech members by course score (the names
+filter_candidates() values; recorded from one B run on dev). Labels: return from the open of the
+rebalance day to the open h sessions later, h = 5 and 21, purged at the end of dev. Weekly Spearman IC
+(at least 8 names with both signal and label), Newey-West t with lag 2 (h = 5) and lag 5 (h = 21) on the
+full weekly grid (ic_purged.nw_t_calendar). Beta: beta_control.trailing_beta (252 sessions).
+
+Pass bar, fixed in advance (all three, per signal):
+  1. mean IC5 > 0 with NW t > 2.0 over all dev weeks
+  2. mean IC21 > 0
+  3. mean IC5 of the signal's rank residual on trailing-beta rank still > 0
+Reported whatever the result, as descriptive only: the same on the top-10 names, on gate-on weeks,
+coverage, and the rank correlation of each signal with beta and with the valuation's mispricing.
+Two signals x two horizons are four looks; this is noted with the result.
+
+Stage 2, only for a passing signal (fixed now, run only after the screen):
+  rule = worst_k_rates with the signal in place of mispricing: in gate-on weeks drop up to 2 of the
+  top 10 with the lowest signal (BG: only names with BG < 0; G6: only names with G6 <= 2; ties broken
+  by lower ROA). Dev backtest vs 200 random seeds matched to this rule's own weekly drop counts
+  (rand_control.random_values), Sharpe percentile p <= 0.10 on dev to go on; then val once. Test not
+  run. The A2 configuration stays the headline in any case.
+If neither signal passes: report, no rule, no backtest.

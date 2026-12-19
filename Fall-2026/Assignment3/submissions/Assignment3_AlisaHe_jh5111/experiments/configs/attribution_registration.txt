@@ -1,0 +1,32 @@
+Decision-aligned attribution of the submitted rule, registered 2026-12-04 before running.
+
+No new rule. Instruments the frozen A (selection only) and B (worst_k_rates) runs on dev and val,
+course scores, to ask where B - A comes from. Origin (disclosed): suggested by an external AI review
+(12/04). Motivated by rand_control_*.csv: B's downside deviation beat 99%+ of matched random drops in
+both periods, while its max drawdown and Sharpe did not.
+
+Data: actual holdings rebuilt from each run's trades.csv (quantities), daily closes, equity.csv.
+Cash earns nothing and stops are off, so on every session that is not a rebalance day the portfolio
+return is exactly sum_i w_i r_i with w_i = qty_i * close_i(t-1) / equity(t-1). Rebalance days
+(trading at the open, costs) are kept as a separate residual, not decomposed.
+
+Q1 Where does the active return come from? On non-rebalance days split r_B - r_A into
+   OUT    names A holds and B does not    (- w_A r)
+   IN     names B holds and A does not    (+ w_B r)
+   COMMON names both hold                 ((w_B - w_A) r)
+   and the rebalance-day residual. Reported in total (sum of daily active returns), on gate-on and
+   gate-off days, and on A's worst 10% of days (the days that drive downside deviation).
+Q2 Downside: same split on days with r_A < 0, and the change in downside deviation from B - A.
+Q3 Exposures of the active return: OLS of daily r_B - r_A on SPY's return and the daily change in
+   DGS10 (percentage points), Newey-West t (5 lags), all days and gate-on days.
+   Rate mechanism reading: the A2 explanation needs a positive and significant DGS10 coefficient
+   on gate-on days (B gains relative to A when yields rise). If not, the rate mechanism is not
+   supported and is dropped from the claims.
+Q4 What the filter drops: at every rebalance with drops, the names B's filter removed vs the names
+   that entered B's target list in their place (B's holdings minus A's on that day): trailing
+   63-session volatility, 252-session beta to SPY, the next holding week's close-to-close return
+   and its negative part. Means and the paired difference over weeks.
+Q5 Concentration: share of the summed weekly active return from the best 5 and worst 5 weeks, and
+   per calendar year.
+
+Descriptive only, no tuning, no rule is changed or selected from this. Test: not run.

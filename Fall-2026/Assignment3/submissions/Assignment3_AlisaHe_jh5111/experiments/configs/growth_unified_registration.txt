@@ -1,0 +1,19 @@
+Retrain robustness check, registered 2026-12-02 before any scores were built.
+
+Question: does the frozen valuation filter (worst_k_rates, k = 2, depth 15, DGS10 vs 182 days earlier;
+student_valuation.py as committed in 32a02b5) still improve on selection-only when the selection model
+is very different from the course model?
+
+Score set: growth_unified.json = growth.json with bucket_alpha.growth_tech = 1.0 (unified model only).
+Chosen as the far end of the alpha line already in the project (course 0.0, blend 0.5), not by
+performance. Nothing else changes. Built with selection/build_scores.py, scores in
+output/retrained/unified/scores.parquet.
+
+Reported, whatever the result: A and B (run_portfolio.py --ablation --timing full --scores ...) on dev
+and on val; primary quantity = B - A in Sharpe and in total return, per period. Also the rank
+correlation and growth_tech top-10 overlap with the course scores. A's own level is not a criterion
+and no configuration is chosen from this run. The test period is not run unless approved separately.
+
+Order: a small batch first (2017-01 to 2017-03) to check that it runs and to time a month; then dev
+only (2017-01 to 2021-12, user decision 12/02); val only after the dev result is reviewed. Was: then the
+full range the backtests need.
