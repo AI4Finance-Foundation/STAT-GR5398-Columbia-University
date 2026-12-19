@@ -1,0 +1,80 @@
+{
+  "study": "STAT GR5398 A3 overnight robustness",
+  "status": "post hoc exploratory",
+  "reason": "Both development and validation were examined before this study. All three experiments are exploratory. Retain all directions, failures and planned paths regardless of the results.",
+  "course_commit": "dc0f29e5360769aa944fa0f48cecc37512e40bbc",
+  "submission": "Fall-2026/Assignment2/submissions/Assignment2_sx2434_jx2687",
+  "environment": {
+    "python": "3.12.14",
+    "PYTHONHASHSEED": "0",
+    "packages": "requirements_freeze.txt",
+    "max_workers": 3,
+    "threads_per_worker": 1
+  },
+  "data": {
+    "source": "Assignment2/README.md official GR5398_A2_data.zip",
+    "prepare": "reproduction/prepare.py",
+    "last_date": "2023-12-29",
+    "scope": "Only prepare.py may access the unbounded inputs after unpacking. Use its local extracts for all calculations. Historical inputs before the start are for lagged decisions only. Reset portfolio to the course initial state for each split. No test or forward run or ledger change.",
+    "splits": {
+      "dev": ["2017-01-03", "2021-12-31"],
+      "val": ["2022-01-03", "2023-12-29"]
+    }
+  },
+  "formal": {
+    "A": "selection",
+    "B": "student_valuation.filter_candidates, DEFAULT_RULE=two_of_three. Use the actual point-in-time exclusions from FilteredPredictions. No K gate.",
+    "fixed": "Use selection/configs/growth.json, MonthlyScores, course target_weights and BacktestConfig defaults. No timing or stops. Initial cash USD 100000, 5% buffer, commission 1 bp plus slippage 5 bp per traded notional, integer shares, original skip and holding rules.",
+    "course": "Keep native order generation including set union and stable signed-quantity sort without an extra tie-breaker. Preserve cash checks and partial fills.",
+    "gate": "Before experiments, run the course A and B for each split. Against output/formal require identical daily dates, max absolute NAV difference <= 0.000001 USD (rtol=0), exact trades and exact published rounded metrics. Stop on persistent discrepancy after at most 30 minutes of diagnosis.",
+    "expected_columns": ["CAGR", "MDD", "Sharpe", "Calmar", "annual_turnover", "trades"],
+    "expected": {
+      "dev": {"A": [26.71, 32.99, 0.980, 0.810, 10.48, 1092], "B": [21.25, 34.46, 0.829, 0.616, 12.75, 1270]},
+      "val": {"A": [-3.20, 42.52, 0.028, -0.075, 9.71, 303], "B": [1.77, 34.10, 0.203, 0.052, 11.50, 393]}
+    }
+  },
+  "priority": {
+    "formula": "hashlib.sha256(f\"{seed}:{path_id}:{time_key}:{ticker}\".encode()).hexdigest()",
+    "order": "ascending, no RNG or set order used for random priority; identical keys for both arms. Reject a digest collision among distinct tickers."
+  },
+  "experiment_order": [1, 3, 2],
+  "experiments": {
+    "1": {
+      "policies": ["course", "pro_rata_floor", "pro_rata_remainders"],
+      "arms": ["A", "B"],
+      "design": "Run all four course replicas and verify against preparation within 1e-6 USD daily plus identical trade records before either alternative. Extract only buy_plan from frozen_1p983/anet_execution/pro_rata/replay_val.py. Apply after order generation and before native sorting. Proportionally scale buy quantities with available post-sale cash, floor, optionally award one affordable share in descending fractional-remainder order with ticker ties. Save daily NAV and trades for all 12 runs. Contrast B with A under the same execution policy."
+    },
+    "3": {
+      "name": "placebo",
+      "seed": 20262434,
+      "path_ids_inclusive": [0, 499],
+      "time_key": "YYYY-MM of the rebalance session, unchanged within month",
+      "strata": ["1-10", "11-20", "21+"],
+      "design": "On each rebalance, rank all eligible growth_tech candidates before exclusions by descending original rank_score with original prediction order for ties. Eligibility follows the course membership date, finite open, blacklist and no stops. For each stratum remove the first k distinct tickers by SHA-256, k equal to the number of formal B exclusions among those names that week. Recompute targets and holdings in the real course backtester under course execution. Compare each path with fixed course A, and rank formal B among the placebo paths.",
+      "jaccard": "Within split, arithmetic mean of |intersection|/|union| of adjacent weekly eligible exclusion sets, including month boundaries. Empty/empty = 1. Also audit the unfiltered formal list. Compare with formal B and flag turnover or Jaccard outside the central 90% as a descriptive mismatch; report all gaps without tuning."
+    },
+    "2": {
+      "name": "order",
+      "seed": 20261215,
+      "path_ids_inclusive": [0, 499],
+      "time_key": "YYYY-MM-DD of the execution session",
+      "design": "One paired A and B path per ID per split. Execute sells first in unchanged course order. Sort all buys by the shared priority, then apply native affordability and partial fills. Compare B with the same path's A. Rank the default course B minus A among paired differences."
+    }
+  },
+  "metrics": {
+    "source": "shared.metrics.performance for CAGR and MDD in percent (2 decimals), Sharpe and Calmar (3 decimals). Use Opus_handoff/strategy_research/common.py turnover at full precision in annual multiples, rounded to 2 decimals for published checks. trades = len(result.trades).",
+    "fields": ["CAGR", "MDD", "Sharpe", "Calmar", "annual_turnover", "trades"],
+    "difference": "Strategy minus reference A, except MDD is a positive magnitude and MDD_improvement = MDD_A - MDD_strategy. CAGR and MDD differences in percentage points. Positive turnover/trade changes indicate increases only.",
+    "summaries": ["mean", "median", "q05", "q95", "q025", "q975", "fraction strictly positive for differences"],
+    "quantiles": "Linear interpolation among successful paths in each experiment and split. Conditional simulation spread describes order or exclusion effects only, not uncertainty intervals for future returns.",
+    "percentile": "100 * (count below reference + half count equal) / successful paths, on the displayed metric scale. Report raw MDD percentiles as magnitudes, improvement percentiles as gains.",
+    "conditional placebo exceedance rate": "Fraction of successful placebo paths at least as high as formal B, including ties. For drawdown risk also report the improvement comparison (placebo MDD <= B MDD). No plus-one correction or significance test."
+  },
+  "operations": {
+    "checkpoint_every": 25,
+    "resume_key": ["experiment", "split", "path_id"],
+    "retry": "Retry one failed path once with the identical keys and log both attempts on failure. An order pair is one unit. Exclude terminal failures from distribution denominators, count them and flag the results if any experiment or split exceeds 1% terminal failures.",
+    "schedule": "If estimated wall time exceeds 7 hours, first finish and summarize IDs 0-199 on both splits for 3 then 2, then extend 3 then 2 through 499. Otherwise finish all of 3 before 2. Never use interim results to stop.",
+    "io": "Only parent writes. Atomically persist path summaries every 25 and at boundaries. No stochastic trade files."
+  }
+}

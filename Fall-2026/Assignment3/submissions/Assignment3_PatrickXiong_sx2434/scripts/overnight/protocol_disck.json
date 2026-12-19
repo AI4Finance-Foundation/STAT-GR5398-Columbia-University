@@ -1,0 +1,90 @@
+{
+  "study": "STAT GR5398 A3 final DISCK sensitivity check",
+  "status": "post hoc exploratory analysis designed after seeing all prior results, including the 2x2 follow-up",
+  "objective": "Measure how treating the Discovery share exchange changes the validation comparison and check observed DISCK ownership among original allocation-invariant placebo IDs.",
+  "references": {
+    "method": "Zeyu Gu, Assignment 2, discovery.py, lines 12–52. Adapt the conversion and eligibility hooks only; do not run the reference study.",
+    "source": "https://github.com/AI4Finance-Foundation/STAT-GR5398-Columbia-University/blob/dc0f29e5360769aa944fa0f48cecc37512e40bbc/Fall-2026/Assignment2/submissions/Assignment2_ZeyuGu_zg2556/bonus/path_efficiency/long_run/discovery.py#L12-L52",
+    "sha256": "3d90a88f64d7648939078db31dbae3a60c57c9381187367975882a867c748c14",
+    "course_backtester_sha256": "11e46d554fde566e1e5b0244586ed534cd52f2faaca04c6a863dc15d92e140e9"
+  },
+  "data": {
+    "split": "val",
+    "start": "2022-01-03",
+    "end": "2023-12-29",
+    "bounded_workspace_sha256": "901ddd7683eb2f6d50207e07e8efcedcd175c1593a648681308beee058cbd0a8",
+    "scope": "Only the original sealed workspace and archived validation outputs. No development portfolios, no later data, no test run or ledger writes."
+  },
+  "event": {
+    "before_open": "2022-04-11",
+    "record_at_close": "2022-04-08",
+    "from": [
+      "DISCA",
+      "DISCK"
+    ],
+    "to": "WBD",
+    "exchange_ratio": 1,
+    "fee_usd": 0,
+    "trade_notional_usd": 0,
+    "rule": "Convert prior holdings once before any opening valuation, targets, order generation or trading. Combine with existing WBD shares, preserving aggregate entry basis and the earliest acquisition session. No cash change, trade, turnover, or fee for the event. From this session exclude the old codes before candidate ranking and trading, including in random-exclusion strata. Allow WBD to trade under ordinary rules and costs. Do not alter prices or scores, or force liquidation."
+  },
+  "fixed": "Use the original frozen selection A, formal two_of_three B, original date-specific masks, lagged scores, ranked eligible membership, order generation and stable sell-first handling. Each book starts with USD 100000, 5% reserve, 6 bp one-way cost, whole shares and original holding and affordability constraints. Only the share conversion and its removal of retired codes differ from baseline.",
+  "design": {
+    "policies": [
+      "course",
+      "pro_rata_remainders"
+    ],
+    "formal": [
+      "A",
+      "B"
+    ],
+    "path_ids_inclusive": [
+      0,
+      499
+    ],
+    "priority": "hashlib.sha256(f\"{seed}:{path_id}:{time_key}:{ticker}\".encode()).hexdigest()",
+    "order": {
+      "seed": 20261215,
+      "time_key": "YYYY-MM-DD",
+      "pairs": 500,
+      "rule": "Use the original paired random buy priority experiment, with normal course partial fills and the same stock-day priority in both arms. Sales unchanged."
+    },
+    "placebo": {
+      "seed": 20262434,
+      "time_key": "all",
+      "paths_per_policy": 500,
+      "rule": "Use the original fixed-priority masks with weekly B-matched removal counts in ranks 1–10, 11–20 and 21+. Remove each stratum’s k smallest digests. Apply identical masks to both execution policies. Match both A and B to the same policy and event treatment."
+    }
+  },
+  "originals": {
+    "formal": "paths_execution.csv (validation course/remainders)",
+    "order": "paths_order.csv (validation)",
+    "fixed": "paths_followup.csv (validation b/c)",
+    "monthly_check_only": "paths_placebo.csv and paths_followup.csv (validation a)",
+    "audit": "Use archived metrics for the original columns. For unavailable cash counts and ownership, instrument the same original validation histories under unchanged rules, requiring agreement with archived metrics and formal daily NAV and trades. Verify equality up to April 8 between corresponding histories. No original file is overwritten. For monthly non-conversion ownership checks only reconstruct the necessary pre-event prefix, not a new post-event scenario."
+  },
+  "metrics": {
+    "source": "Reuse shared.metrics.performance, original annual turnover and trade counts with unchanged precision. Save CAGR (%) and positive MDD (%), Sharpe, Calmar, annual_turnover and trades.",
+    "contrasts": "B minus A in the same cell; negative MDD gap means B lost less. Also report MDD improvement A minus B. Random order contrasts pair matching IDs. Show the P5 and P95 endpoints and width P95 minus P5 of each arm and the paired gaps, using linear interpolation.",
+    "placebo": "Compare formal B with matched fixed-priority placebo levels for CAGR, Sharpe, Calmar, and MDD improvement versus matched A (equivalent to lower MDD). Percentile = 100 * (below + half tied) / successful. Conditional placebo exceedance rate = fraction reaching or exceeding B including ties. Compare before display rounding. These are descriptive sample sensitivities, not a significance test or forecast interval.",
+    "cash": "Count each weekly rebalance for which requested buys including costs exceed cash net of all sells and fees, before scaling or partial fills (same cash_ratio < 1 as the original buy_plan). Report formal counts and distributions across stochastic paths for both treatments."
+  },
+  "ownership_audit": {
+    "units": "Pair the original non-converted course and pro_rata_remainders placebo outcomes by ID within priority regime, fixed (b/c) and monthly (experiment 3/a) separately. A path is the placebo portfolio itself, not a relative gap against different A controls.",
+    "unchanged": "Primary: all six stored absolute portfolio metrics equal at their archived precision, including full annual_turnover and exact trades. Also check the three requested metrics together and CAGR alone to distinguish rounded ties. Check daily NAV and fills for fixed masks when available.",
+    "check": "Count unchanged paired IDs and among them the number with positive or zero DISCK shares at the 2022-04-08 close for each policy. Use actual pre-event holdings reconstructed from signed fills and cross-check against the live position before conversion. Record any policy disagreement and counterexamples. Do not infer positions from results."
+  },
+  "operations": {
+    "python": "3.12.14",
+    "dependencies": "requirements_freeze.txt",
+    "PYTHONHASHSEED": 0,
+    "max_workers": 3,
+    "threads_per_worker": 1,
+    "parent_only_atomic_checkpoint": 25,
+    "retry": "Retry a failed unit once with identical keys. Retain errors and completed records; disclose missing or failed counts.",
+    "outputs": [
+      "paths_disck.csv"
+    ],
+    "report": "Render all quoted numbers directly from CSV. Check that the ledger and archived inputs are unchanged."
+  }
+}

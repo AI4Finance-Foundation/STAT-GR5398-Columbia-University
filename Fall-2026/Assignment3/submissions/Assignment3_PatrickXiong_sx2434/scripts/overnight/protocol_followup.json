@@ -1,0 +1,104 @@
+{
+  "study": "STAT GR5398 A3 • placebo execution and persistence",
+  "status": "post hoc follow-up (exploratory)",
+  "timing": "Planned after seeing all results of experiments 1–3, including development and validation.",
+  "purpose": "Check how the buy allocation rule and the persistence of the exclusion list affect the conditional placebo comparison with formal B.",
+  "parent_protocol_sha256": "221f27e9b8f825645896b6712ef7e18afba04238e48cf252ba9dca7989204978",
+  "data": {
+    "source": "Verified, bounded workspace of experiments 1–3 only. Reuse the original predictions, formal two_of_three masks and weekly eligible quotas. Do not run test, touch the ledger or read raw inputs.",
+    "cutoff": "2023-12-29",
+    "splits": {
+      "dev": [
+        "2017-01-03",
+        "2021-12-31"
+      ],
+      "val": [
+        "2022-01-03",
+        "2023-12-29"
+      ]
+    },
+    "workspace_sha256": "901ddd7683eb2f6d50207e07e8efcedcd175c1593a648681308beee058cbd0a8",
+    "formal_drops_sha256": "748d80cb9a378769b24b91a23121f63be1ababe96519b7b97c8fff86fef9983f"
+  },
+  "design": {
+    "matrix": "Rows are monthly or fixed priority. Columns are course or pro_rata_remainders. Report both splits separately in all four cells.",
+    "existing": {
+      "id": "experiment_3",
+      "priority": "monthly",
+      "policy": "course",
+      "source": "paths_placebo.csv (read only, no rerun)"
+    },
+    "new_groups": [
+      {
+        "id": "a",
+        "priority": "monthly",
+        "policy": "pro_rata_remainders"
+      },
+      {
+        "id": "b",
+        "priority": "fixed",
+        "policy": "course"
+      },
+      {
+        "id": "c",
+        "priority": "fixed",
+        "policy": "pro_rata_remainders"
+      }
+    ],
+    "paths_per_split_per_group": 500,
+    "path_id_inclusive": [
+      0,
+      499
+    ],
+    "seed": 20262434,
+    "total_new_paths": 3000,
+    "time_key": {
+      "monthly": "YYYY-MM of the rebalance date",
+      "fixed": "all"
+    },
+    "priority": "hashlib.sha256(f\"{seed}:{path_id}:{time_key}:{ticker}\".encode()).hexdigest()",
+    "placement": "Use ascending digest and no other random source. Do not include split or execution policy in the key. Reuse the exact experiment 3 monthly priority mechanism. Fixed priorities apply for the full sample including across splits. The same priority regime, split and path_id must yield identical exclusions under either allocation rule.",
+    "candidates": "Reuse experiment 3 eligible growth_tech ranks 1–10, 11–20 and 21+ before screening. Within each week and stratum remove exactly the first k by priority, where k is the number of eligible formal B removals there. Verify against placebo_counts.csv. No persistence tuning.",
+    "execution": "Use unchanged replay.Replay.run from experiments 1 and 3. Course retains its original order generation and tie handling. Remainders uses the same frozen buy_plan as experiment 1. Preserve sales first, cash constraints, whole shares, USD 100000 initial cash per split, 5% reserve, 1 bp commission and 5 bp slippage per side, original scoring and all other portfolio settings.",
+    "controls": "Use archived experiment 1 A (selection) and B (two_of_three) from paths_execution.csv for exactly the same split and execution policy as the placebo. Include unaltered controls in each saved row. B exclusion Jaccard uses eligible lists in formal_exclusions.json and is independent of execution."
+  },
+  "metrics": {
+    "source": "Same functions and precision as protocol.json, including shared.metrics.performance and the original annual turnover function. Save CAGR (%), MDD (positive %), Sharpe, Calmar, annual_turnover (times/year), trades, and differences from matched A.",
+    "comparison": [
+      "CAGR",
+      "MDD_improvement",
+      "Sharpe",
+      "Calmar",
+      "annual_turnover",
+      "Jaccard"
+    ],
+    "difference": "P minus matching A except MDD_improvement = MDD_A - MDD_P in percentage points. Compare to MDD_A - MDD_B. For the other five report levels against B.",
+    "Jaccard": "Mean of intersection size divided by union size for consecutive eligible weekly exclusion sets within each split. Include month boundaries and assign 1 to two empty sets, as in experiment 3.",
+    "summaries": "For every cell and split, save the median, P5 and P95 with linear interpolation, B reference and its percentile (100 times the share strictly below plus half the share tied). Use all successful IDs without further rounding before comparisons.",
+    "conditional_placebo_exceedance_rate": "Share of successful paths at least as large as the matched B reference, including ties. Higher MDD improvement means smaller drawdown. Turnover and overlap are size comparisons only. Descriptive conditional rates and simulation quantiles do not quantify significance or uncertainty in future returns.",
+    "closeness": "For turnover and Jaccard separately compare |placebo median - formal B| between monthly and fixed priority within each split and allocation. Smaller is closer. Report any remaining mismatch, including B outside P5–P95. Do not combine the measures into a single score."
+  },
+  "operations": {
+    "python": "3.12.14",
+    "versions": "requirements_freeze.txt",
+    "PYTHONHASHSEED": 0,
+    "max_workers": 3,
+    "threads_per_worker": 1,
+    "checkpoint": 25,
+    "resume_key": [
+      "group",
+      "split",
+      "path_id"
+    ],
+    "execution_order": [
+      "a",
+      "b",
+      "c"
+    ],
+    "errors": "Workers return only path summaries. Parent retries each error once with identical keys, logs errors in the path file, prints and saves atomically every 25 paths and at boundaries. Retain failed IDs, report missing and failed counts, and flag failure rates above 1% at the top. Never stop or adjust design based on outcomes.",
+    "outputs": [
+      "paths_followup.csv",
+      "table_followup.csv"
+    ]
+  }
+}
