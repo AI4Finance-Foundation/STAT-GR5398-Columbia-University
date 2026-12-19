@@ -1,0 +1,24 @@
+\begin{algorithm}[t]
+\caption{Rate-gated valuation filter, one weekly rebalance}
+\label{alg:filter}
+\begin{algorithmic}[1]
+\REQUIRE rebalance day $d$; as-of session $t$ (last session before $d$); information set $\mathcal{F}_t$; this month's scored candidates $\mathcal{C}$ with scores $s_{i,t}$
+\REQUIRE depth $L = 15$, holdings $N = 10$, drops $K = 2$, lookback $\Delta = 182$ days
+\ENSURE kept candidates $\mathcal{C}' \subseteq \mathcal{C}$
+\STATE $\mathcal{R} \leftarrow$ the $L$ growth\_tech names of $\mathcal{C}$ in the index at $t$ with the highest $s_{i,t}$
+\FOR{$i \in \mathcal{R}$}
+  \IF{no fair value of $i$ is cached for this month at or before $t$}
+    \STATE $\hat{V}_i^{(k)} \leftarrow$ method $k \in \{\text{DCF}, \text{EV/EBITDA}, \text{peer P/E}\}$ on the filings that pass the checks; missing if $k$ cannot value $i$
+    \STATE $V_{i,t} \leftarrow \operatorname{median}_k \hat{V}_i^{(k)}$ over the available methods (undefined if none); cache $V_{i,t}$
+  \ENDIF
+  \STATE $m_{i,t} \leftarrow V_{i,t} / P_{i,t} - 1$, with $P_{i,t}$ the close at $t$
+\ENDFOR
+\STATE $g_t \leftarrow \mathbb{1}[\, y_t > y_{t-\Delta} \,]$, with $y$ the 10-year Treasury yield
+\STATE $D_t \leftarrow \varnothing$
+\IF{$g_t = 1$}
+  \STATE $\mathcal{T} \leftarrow \{ i \in \text{first } N \text{ names of } \mathcal{R} : m_{i,t} \text{ defined},\ m_{i,t} < 0 \}$
+  \STATE $D_t \leftarrow$ the $\min(K, |\mathcal{T}|)$ names of $\mathcal{T}$ with the smallest $m_{i,t}$
+\ENDIF
+\RETURN $\mathcal{C}' = \mathcal{C} \setminus D_t$
+\end{algorithmic}
+\end{algorithm}

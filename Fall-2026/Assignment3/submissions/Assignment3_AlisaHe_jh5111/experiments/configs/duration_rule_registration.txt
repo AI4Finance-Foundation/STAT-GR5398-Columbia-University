@@ -1,0 +1,29 @@
+Duration veto, registered 2026-12-02 before any backtest of it.
+
+Origin (disclosed): the idea comes from dev-only diagnostics (experiments/duration_diagnostics.py,
+output/experiments/duration_diagnostics_dev.csv): the DCF-implied duration of enterprise value had
+rank IC63 -0.196 (NW t -3.5) on the course evaluator's monthly top 20, -0.163 net of beta. So dev is
+not a clean test of it; val is the first out-of-sample check, and the test period has already been
+seen for the submitted A2 rule. The submitted A2 rule (worst_k_rates) stays the headline result.
+
+Duration: Macaulay duration of the base-case DCF enterprise value (same DCF inputs as dcf_value(),
+FinRobot calculate_dcf): sum_t t PV(FCF_t) + PV(TV) (n + (1 + wacc) / (wacc - g)), over EV.
+Computed at each weekly as_of with data up to as_of only; cached per ticker per month like the fair
+values. A name without a duration is never dropped.
+
+Rules (same form as the submitted filter: top 10 growth_tech names, depth 15, k = 2, backfill as usual;
+nothing else changes):
+  D1  drop the 2 longest-duration names of the top 10, every week (no gate)
+  D2  same, only while DGS10 is above its level 182 days earlier (the submitted gate)
+Control (diagnostic, not a candidate):
+  CB  drop the 2 lowest-beta names of the top 10, every week (duration and beta correlate -0.77)
+
+Primary score set: the course scores. Secondary: output/retrained/unified/scores.parquet, the same
+rules with no change, robustness only.
+
+Dev screen (course scores, run_portfolio-equivalent backtest, PYTHONHASHSEED=0): a rule passes if its
+Sharpe beats A (0.980) and the median of the 10 always-on random-drop controls already on file
+(output/experiments/diag_flipcheck_dev.csv), and if it beats CB. Fixed k and depth: no tuning.
+Val: each rule that passes dev is run once on val and reported with A, the submitted B and CB,
+whatever the result. No rule replaces the submitted one; at most one may be named the preferred
+secondary rule, by val Sharpe. Test: not run unless approved separately.

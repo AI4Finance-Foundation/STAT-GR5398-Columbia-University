@@ -1,0 +1,31 @@
+Matched random drops, registered 2026-12-04 before any backtest of it.
+
+Question: does B's drawdown and Sharpe gain over A depend on WHICH names it drops, or mostly on
+dropping some names in the gated weeks? Motivated by the matched volatility veto (vol_control_*.csv):
+on val, V_cov reached the same max drawdown as B (-37.87 vs -37.80) while dropping the same set as B
+in only 19% of the weeks. A control for the submitted rule, not a candidate.
+Origin (disclosed): the matched placebo design was suggested by an external AI review (12/04).
+
+Matching: identical to vol_control_registration.txt. At every weekly rebalance m_t = number of names
+B drops (0, 1 or 2; same gate, same top 10, depth 15). The control drops exactly m_t names.
+
+Control R_cov: drop m_t names chosen uniformly at random among the top-10 names B can value (the
+same population as V_cov). A fresh draw every week, from numpy default_rng([seed, as_of ordinal]),
+so each week's draw does not depend on run order. Seeds 0..199 (200 runs per period). No other
+variants (no persistent-drop version) unless registered separately.
+
+Runs: A, B and R_cov seeds 0..199 on dev, then on val, course scores only. Both periods reported
+whatever the result. Test: not run.
+
+Reported: for Sharpe, total return, max drawdown, downside deviation and turnover: the distribution
+of R_cov (mean, median, 5th / 95th percentile), and the rank of B and of V_cov in it as an
+empirical percentile, with p = (1 + #{R_cov at least as good as B}) / 201. Plus the share of random
+runs whose max drawdown is better than A's.
+
+Reading fixed in advance (per metric, per period):
+  - B in the top 5% of R_cov (p <= 0.05): which names B drops matters for that metric.
+  - B inside the middle 90%: the gain over A comes from dropping m_t names in the gated weeks, not
+    from the valuation's choice of names.
+  - If most R_cov runs also beat A on max drawdown, the drawdown gain is a property of the gate and
+    the action budget, not of the valuation.
+Retrospective diagnostic only: B was chosen using these periods, so p is not a clean test.

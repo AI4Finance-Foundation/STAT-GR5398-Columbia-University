@@ -1,0 +1,28 @@
+Common discount rate in the DCF, registered 2026-12-04 before running it. Dev, IC only, no backtest.
+
+Motivation (disclosed, dev, exploratory and not registered): on the course evaluator's monthly top 20,
+the DCF's mispricing correlates -0.19 with the DCF's own beta and +0.40 with DCF-implied duration;
+taking beta out (rank residual) roughly halves the negative IC (value() IC63 -0.090 -> -0.050, DCF
+-0.138 -> -0.073). The DCF discounts at a CAPM WACC, so a higher beta mechanically lowers fair value
+and makes a stock look overvalued. Origin of the check: our own attribution (12/04).
+
+Change (one variant only): every stock's DCF beta is set to 1.0, so the cost of equity is the same
+(rf + ERP) for all names at a date; capital structure, cost of debt, growth, fade and terminal value
+are unchanged. EV/EBITDA and peer P/E do not use beta and are unchanged.
+  U1_dcf    DCF alone with beta = 1.0
+  U1_value  value() (median of the three methods) with that DCF
+
+Evaluation (dev only, course evaluator, monthly top 20 growth_tech names, as in eval_method.py):
+rank IC with the 63 / 126 / 252-session return, labels purged at the end of dev, calendar-aware
+Newey-West t (same as ic_purged.py); monthly rank correlation of mispricing with the DCF's original
+beta and with DCF duration; coverage. Compared with the current DCF and value() under the same
+purging.
+
+Reading fixed in advance:
+  - |corr(mispricing, beta)| falls clearly (to below 0.10) and IC stays <= 0: the beta channel is
+    mechanical and removing it does not reveal ranking information. Supports describing the
+    valuation as a beta proxy in this universe.
+  - IC63 of U1 rises above 0 with t > 2: valuation carries information once the beta channel is
+    removed. Any rule using it would need a new registration and a val check; the headline stays.
+  - Otherwise: report, no claim.
+No backtest, no val, no test from this registration.

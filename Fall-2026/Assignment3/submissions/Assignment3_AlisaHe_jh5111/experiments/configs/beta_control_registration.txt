@@ -1,0 +1,33 @@
+Matched high-beta veto, registered 2026-12-04 before any backtest of it.
+
+Question: is the valuation veto, in practice, a beta proxy? attribution_*.csv showed the names B drops
+have a higher 252-session beta than the names that replace them (dev 1.45 vs 1.19, val 1.52 vs 1.38)
+and no difference in next-week return; vol_control_*.csv showed a volatility rule did not reproduce
+B's downside deviation on val. A control for the submitted rule, not a candidate.
+
+Matching: identical to vol_control_registration.txt (same gate, same top 10, exactly m_t drops per
+week, where m_t = what B drops that week).
+
+Beta: OLS slope of the stock's daily log return on SPY's daily log return over the last 252 sessions
+in the point-in-time DataView (closes up to as_of only), at least 200 joint observations, else no
+beta (never dropped). One window only (252, the window used in the attribution); no other windows.
+
+Controls:
+  H_cov  (primary)    drop the m_t highest-beta names among the top-10 names B can value
+  H_neg  (secondary)  drop the m_t highest-beta names among the top-10 names with mispricing < 0
+
+Runs: A, B, H_cov, H_neg on dev, then val, course scores only; both reported whatever the result.
+Test: not run. Same metrics as vol_control (Sharpe, total return, max drawdown, volatility, downside
+deviation, CVaR 5%, turnover, share of weeks with the same drop set as B, paired block bootstrap of
+Sharpe and max drawdown differences vs B), plus each control's percentile in the matched random
+distribution (rand_control_<period>_runs.csv) for Sharpe, max drawdown and downside deviation.
+
+Reading fixed in advance:
+  - H_cov's downside deviation within 0.2 pp of B's (or better) in both periods, and also in the
+    best 5% of the random distribution: B's downside effect is reproduced by beta alone; valuation
+    is described as a beta proxy for that effect.
+  - H_cov clearly worse than B on downside deviation (> 0.2 pp) in both periods: valuation carries
+    downside information beyond trailing beta.
+  - Otherwise: no claim either way.
+Sharpe and drawdown are reported but are not part of the reading (earlier controls showed both
+are mostly explained by the gate and the action budget).

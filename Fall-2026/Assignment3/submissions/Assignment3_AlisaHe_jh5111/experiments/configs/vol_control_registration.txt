@@ -1,0 +1,40 @@
+Matched volatility veto, registered 2026-12-04 before any backtest of it.
+
+Question: does the valuation veto pick better names to drop than a cheap volatility rule with the
+same action budget? This is a control for the submitted rule (worst_k_rates), not a candidate to
+replace it. The submitted rule stays the headline result whatever happens here.
+Origin (disclosed): suggested by an external AI review of the A2/A3 material (12/04).
+
+Matching. At every weekly rebalance, compute what B would do: m_t = number of names B drops
+(0, 1 or 2; the gate, the top 10 and depth 15 are unchanged). Each control drops exactly m_t names
+from the same top 10, so the gate, the weeks and the number of drops are identical to B. Only WHICH
+names are dropped changes. Backfill as usual.
+
+Volatility: standard deviation of daily close-to-close log returns over the last 63 sessions in the
+point-in-time DataView (closes up to as_of only), at least 50 valid returns, else no volatility.
+One window only (63); no other windows will be tried.
+
+Controls:
+  V_cov  (primary)    drop the m_t highest-volatility names among the top-10 names B can value
+                      (same eligible population as the valuation, any sign of mispricing)
+  V_neg  (secondary)  drop the m_t highest-volatility names among the top-10 names with
+                      mispricing < 0 (B's exact eligible set; only the ordering inside it changes,
+                      so V_neg equals B in every week with at most 2 negative names)
+A name without a volatility is never dropped (it falls back to the next name by volatility).
+
+Runs: A, B, V_cov, V_neg on dev, then on val, course scores only. Both periods are reported
+whatever the result (no selection is made from this). Test: not run.
+Reported for each run: Sharpe, total return, max drawdown, annualised volatility, downside
+deviation (annualised), CVaR 5% of daily returns, turnover / year, names removed / week; for each
+control, the share of weeks with drops where it dropped the same set as B, and a paired circular
+block bootstrap (21-session blocks, 5,000 draws, seed 0) of Sharpe(B) - Sharpe(control) and of
+max drawdown difference.
+
+Reading fixed in advance:
+  - V_cov matches or beats B on drawdown and Sharpe in both periods: the valuation-specific
+    risk-control claim is weakened; volatility explains the effect.
+  - B beats V_cov on drawdown and Sharpe in both periods: evidence that valuation adds something
+    beyond volatility (still small-sample and not significant unless the bootstrap CI excludes 0).
+  - Mixed across periods or metrics: no claim either way.
+V_neg is read the same way but only says whether the degree of overvaluation matters once the
+eligible set is fixed.
